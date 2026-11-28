@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolEnv } from "../env";
 import { GitHubError, listFiles } from "../github";
 import { isNote } from "../notes";
-import { MISSING_GITHUB_TOKEN, hint, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
 
 export function registerListNotes(server: McpServer, env: ToolEnv): void {
 	server.registerTool(
@@ -33,7 +33,7 @@ export function registerListNotes(server: McpServer, env: ToolEnv): void {
 				files = await listFiles(repo);
 			} catch (error) {
 				if (error instanceof GitHubError) {
-					return toolError(`Couldn't list the notes: ${error.message}. ${hint(error.status)}`);
+					return gitHubFailure("list the notes", error);
 				}
 				// Anything else, such as a network failure, goes up to the MCP SDK, which answers the client
 				// with a tool error carrying the error's message. Nothing is logged.

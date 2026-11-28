@@ -41,10 +41,54 @@ export async function listFiles(notes: NotesRepo): Promise<string[]> {
 	return body.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path);
 }
 
-function headers(token: string): HeadersInit {
+/** A file read from the branch: the sha of this version, and its text. */
+export interface RepoFile {
+	sha: string;
+	/** Undefined for a file over 1 MB: GitHub's contents API doesn't send those inline. */
+	content: string | undefined;
+}
+
+/** Reads the file at `path` on the branch, with its sha. Undefined when there's no file there (404). */
+export async function readFile(notes: NotesRepo, path: string): Promise<RepoFile | undefined> {
+	const url = `${contentsUrl(notes, path)}?ref=${encodeURIComponent(notes.branch)}`;
+	// With the "object" media type, GitHub answers a file between 1 and 100 MB with no content and
+	// encoding "none", as its docs say. The default media type doesn't support those files at all.
+	const response = await fetch(url, { headers: headers(notes.token, "application/vnd.github.object") });
+	if (response.status === 404) {
+		return undefined;
+	}
+	if (!response.ok) {
+		throw new GitHubError(response.status);
+	}
+	const body = (await response.json()) as { type: string; encoding: string; content: string; sha: string };
+	// A folder or a symlink at that path isn't a file to read.
+	if (body.type !== "file") {
+		return undefined;
+	}
+	return { sha: body.sha, content: body.encoding === "base64" ? fromBase64(body.content) : undefined };
+}
+
+/**
+ * The contents API URL for `path`. Each segment is URL-encoded (spec §3), so the characters Git
+ * allows in a name stay part of it: "?" and "#" don't end the path, "%" doesn't start an escape,
+ * and a backslash doesn't read as a "/".
+ */
+function contentsUrl(notes: NotesRepo, path: string): string {
+	const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+	return `https://api.github.com/repos/${notes.repo}/contents/${encodedPath}`;
+}
+
+/** The text in a base64 file content. GitHub breaks the base64 into lines, and `atob` skips those. */
+function fromBase64(base64: string): string {
+	// atob gives one character per byte; TextDecoder turns the bytes back into UTF-8 text.
+	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+	return new TextDecoder().decode(bytes);
+}
+
+function headers(token: string, accept = "application/vnd.github+json"): HeadersInit {
 	return {
 		Authorization: `Bearer ${token}`,
-		Accept: "application/vnd.github+json",
+		Accept: accept,
 		// Pinned, so a newer API version can't change the answers without a code change.
 		"X-GitHub-Api-Version": "2026-03-10",
 		// GitHub rejects requests without a User-Agent.

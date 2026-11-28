@@ -6,7 +6,7 @@
  * secret.
  */
 import type { ToolEnv } from "../env";
-import type { NotesRepo } from "../github";
+import type { GitHubError, NotesRepo } from "../github";
 
 export function text(message: string) {
 	return { content: [{ type: "text" as const, text: message }] };
@@ -22,6 +22,11 @@ export const MISSING_GITHUB_TOKEN = "The GITHUB_TOKEN secret isn't set. Set it w
 /** The notes repo from wrangler.jsonc, with the GITHUB_TOKEN secret; undefined until the secret is set. */
 export function notesRepo(env: ToolEnv): NotesRepo | undefined {
 	return env.GITHUB_TOKEN ? { repo: env.NOTES_REPO, branch: env.NOTES_BRANCH, token: env.GITHUB_TOKEN } : undefined;
+}
+
+/** A GitHub error as the tool's answer: what failed, GitHub's status, and what to check. */
+export function gitHubFailure(action: string, error: GitHubError) {
+	return toolError(`Couldn't ${action}: ${error.message}. ${hint(error.status)}`);
 }
 
 /** What to check, for the GitHub errors a setup mistake causes. */

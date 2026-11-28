@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import type { ToolEnv } from "./env";
 import { registerListNotes } from "./tools/list-notes";
+import { registerReadNote } from "./tools/read-note";
 
 /**
  * Builds the MCP server for one request, with every tool. A new one per request keeps the Worker
@@ -9,5 +10,6 @@ import { registerListNotes } from "./tools/list-notes";
 export function createServer(env: ToolEnv): McpServer {
 	const server = new McpServer({ name: "cerebro-mcp", version: "0.1.0" });
 	registerListNotes(server, env);
+	registerReadNote(server, env);
 	return server;
 }
