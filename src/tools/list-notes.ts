@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { Env } from "../env";
+import type { ToolEnv } from "../env";
 import { GitHubError, listFiles } from "../github";
 import { isNote } from "../notes";
 import { MISSING_GITHUB_TOKEN, hint, notesRepo, text, toolError } from "./results";
 
-export function registerListNotes(server: McpServer, env: Env): void {
+export function registerListNotes(server: McpServer, env: ToolEnv): void {
 	server.registerTool(
 		"list_notes",
 		{

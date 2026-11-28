@@ -5,7 +5,7 @@
  * that's a normal answer for the model to read and explain, not an exception, and it never carries a
  * secret.
  */
-import type { Env } from "../env";
+import type { ToolEnv } from "../env";
 import type { NotesRepo } from "../github";
 
 export function text(message: string) {
@@ -20,7 +20,7 @@ export function toolError(message: string) {
 export const MISSING_GITHUB_TOKEN = "The GITHUB_TOKEN secret isn't set. Set it with `npx wrangler secret put GITHUB_TOKEN`.";
 
 /** The notes repo from wrangler.jsonc, with the GITHUB_TOKEN secret; undefined until the secret is set. */
-export function notesRepo(env: Env): NotesRepo | undefined {
+export function notesRepo(env: ToolEnv): NotesRepo | undefined {
 	return env.GITHUB_TOKEN ? { repo: env.NOTES_REPO, branch: env.NOTES_BRANCH, token: env.GITHUB_TOKEN } : undefined;
 }
 
