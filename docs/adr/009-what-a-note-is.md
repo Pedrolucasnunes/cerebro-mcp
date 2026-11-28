@@ -13,6 +13,8 @@ The notes repo is also an Obsidian vault and a GitHub repo, so it can hold Markd
 
 A note is a `.md` file with no path segment starting with `.`. One function, `isNote` in `src/notes.ts`, decides it. `list_notes` uses it, and PR 3's indexing will use it too.
 
+The tools that read and write follow the same rule (PR 2, spec §3). `read_note` reads only notes, but any note `list_notes` can show, whatever its length or characters. The tools that write also refuse paths over 200 characters, backslashes and control characters.
+
 ## Alternatives considered
 
 - **Every `.md` file**, the spec's first wording: the simplest rule, but Obsidian's trash and templates would show up in the list and in search.
@@ -24,7 +26,8 @@ A note is a `.md` file with no path segment starting with `.`. One function, `is
 
 - Moving a note to Obsidian's trash takes it out of the list, and from PR 3 out of search.
 - A note can't live in a folder whose name starts with a dot: it would exist in the repo but never be listed or found.
-- The path rules for reads and writes (§3, PR 2) still accept such paths. PR 2 decides whether to align them with this rule.
+- No tool reaches a file that isn't a note: `.obsidian/`, `.trash/` and `.github/` are out of reach through MCP, so `write_note` can't create a note the list would never show.
+- A note whose path is over 200 characters can be read through MCP, but not changed (spec §10).
 
 ## Revisit when
 
