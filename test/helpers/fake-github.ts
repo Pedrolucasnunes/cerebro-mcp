@@ -16,6 +16,8 @@ export class FakeGitHub {
 	readonly statuses: number[] = [];
 	/** When set, every request gets this status, as during an outage or with a revoked token. */
 	failWith: number | undefined;
+	/** When set, every write (PUT or DELETE) gets this status, and reads still work. */
+	failWritesWith: number | undefined;
 	/** When true, `fetch` throws as it does when the network fails: no response at all. */
 	networkDown = false;
 	/**
@@ -71,6 +73,9 @@ export class FakeGitHub {
 		}
 		if (this.failWith !== undefined) {
 			return errorResponse(this.failWith, "Simulated failure");
+		}
+		if (this.failWritesWith !== undefined && (request.method === "PUT" || request.method === "DELETE")) {
+			return errorResponse(this.failWritesWith, "Simulated failure");
 		}
 		if (request.method === "GET" && url.pathname === `/repos/${this.repo.name}/git/trees/${this.repo.branch}`) {
 			// Before its first commit a repo has no tree at all, and GitHub answers 409.

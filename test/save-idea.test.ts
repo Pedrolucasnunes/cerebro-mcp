@@ -61,6 +61,17 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		expect(github.file("ideias/2026-11-26-cerebro-mcp-3.md")).toBe("# Cérebro MCP\n\nUma ideia para guardar.\n");
 	});
 
+	it("tries up to -20", async () => {
+		github.addFile("ideias/2026-11-26-cerebro-mcp.md");
+		for (let suffix = 2; suffix <= 19; suffix++) {
+			github.addFile(`ideias/2026-11-26-cerebro-mcp-${suffix}.md`);
+		}
+
+		const result = await saveIdea("Cérebro MCP");
+
+		expect(toolText(result)).toContain("Saved: ideias/2026-11-26-cerebro-mcp-20.md");
+	});
+
 	it("gives up after -20, and writes nothing", async () => {
 		github.addFile("ideias/2026-11-26-cerebro-mcp.md");
 		for (let suffix = 2; suffix <= 20; suffix++) {
@@ -96,6 +107,17 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		expect(toolText(result)).toContain(String(status));
 		expect(toolText(result)).not.toContain(TEST_GITHUB_TOKEN);
 		expect(github.commits).toHaveLength(0);
+	});
+
+	// GitHub answers 422 for other problems too: only a file that's really there means "next name".
+	it("turns a 422 with no file at the path into a tool error, instead of trying the next name", async () => {
+		github.failWritesWith = 422;
+
+		const result = await saveIdea("Cérebro MCP");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("422");
+		expect(github.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
 	});
 
 	it("says GITHUB_TOKEN is missing, without calling GitHub", async () => {

@@ -96,8 +96,8 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 		const result = await recordDecision();
 
 		expect(result.isError).toBeFalsy();
-		// No log yet, a create that finds one, read again, write.
-		expect(github.statuses).toEqual([404, 422, 200, 200]);
+		// The case under test: no log when read, then a create that finds one.
+		expect(github.statuses.slice(0, 2)).toEqual([404, 422]);
 		expect(github.file(LOG_PATH)).toBe(`${theirs}\n${OUR_ENTRY}`);
 	});
 

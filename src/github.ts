@@ -69,6 +69,47 @@ export async function readFile(notes: NotesRepo, path: string): Promise<RepoFile
 }
 
 /**
+ * Creates `path` with `content` on the branch, in one commit with `message`, and gives the commit's
+ * sha; undefined when a file is already there, which is left as it was. GitHub refuses to create an
+ * existing file with 422, but it uses 422 for other problems too, so a 422 only counts as "already
+ * there" when the file is.
+ */
+export async function createFile(notes: NotesRepo, path: string, content: string, message: string): Promise<string | undefined> {
+	try {
+		return await putFile(notes, path, content, message);
+	} catch (error) {
+		if (error instanceof GitHubError && error.status === 422 && (await readFile(notes, path)) !== undefined) {
+			return undefined;
+		}
+		throw error;
+	}
+}
+
+/**
+ * Replaces the version `sha` of `path` with `content`, in one commit with `message`, and gives the
+ * commit's sha. GitHub refuses with 409 when the file changed after that version was read, so a
+ * change in between is never overwritten. Writes at the same moment can also get 409, as GitHub's
+ * docs warn: "use these endpoints serially".
+ */
+export function replaceFile(notes: NotesRepo, path: string, content: string, message: string, sha: string): Promise<string> {
+	return putFile(notes, path, content, message, sha);
+}
+
+/** PUT /repos/{owner}/{repo}/contents/{path}: one commit. A sha makes it a replace, none a create. */
+async function putFile(notes: NotesRepo, path: string, content: string, message: string, sha?: string): Promise<string> {
+	const response = await fetch(contentsUrl(notes, path), {
+		method: "PUT",
+		headers: headers(notes.token),
+		body: JSON.stringify({ message, content: toBase64(content), branch: notes.branch, ...(sha === undefined ? {} : { sha }) }),
+	});
+	if (!response.ok) {
+		throw new GitHubError(response.status);
+	}
+	const body = (await response.json()) as { commit: { sha: string } };
+	return body.commit.sha;
+}
+
+/**
  * The contents API URL for `path`. Each segment is URL-encoded (spec §3), so the characters Git
  * allows in a name stay part of it: "?" and "#" don't end the path, "%" doesn't start an escape,
  * and a backslash doesn't read as a "/".
@@ -83,6 +124,13 @@ function fromBase64(base64: string): string {
 	// atob gives one character per byte; TextDecoder turns the bytes back into UTF-8 text.
 	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 	return new TextDecoder().decode(bytes);
+}
+
+/** Base64 of the text's UTF-8 bytes, the way the contents API takes a file. */
+function toBase64(text: string): string {
+	// btoa takes one character per byte, so the UTF-8 bytes go through such a string first.
+	const bytes = new TextEncoder().encode(text);
+	return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 }
 
 function headers(token: string, accept = "application/vnd.github+json"): HeadersInit {

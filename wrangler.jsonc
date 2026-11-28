@@ -30,6 +30,8 @@
 	"vars": {
 		// The private repo with the notes, and its branch that is the source of truth.
 		"NOTES_REPO": "Pedrolucasnunes/cerebro-notas",
-		"NOTES_BRANCH": "main"
+		"NOTES_BRANCH": "main",
+		// The time zone of the dates in idea paths and decision headings (spec §3).
+		"TIMEZONE": "America/Sao_Paulo"
 	}
 }
