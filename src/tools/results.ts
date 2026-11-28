@@ -1,0 +1,33 @@
+/**
+ * What the tools share: how they answer, and how they find the notes repo.
+ *
+ * A tool answers with one text block. When it couldn't do its job, the block is flagged as an error:
+ * that's a normal answer for the model to read and explain, not an exception, and it never carries a
+ * secret.
+ */
+import type { Env } from "../env";
+import type { NotesRepo } from "../github";
+
+export function text(message: string) {
+	return { content: [{ type: "text" as const, text: message }] };
+}
+
+export function toolError(message: string) {
+	return { content: [{ type: "text" as const, text: message }], isError: true };
+}
+
+/** The answer while GITHUB_TOKEN isn't set, so GitHub never gets an empty token. */
+export const MISSING_GITHUB_TOKEN = "The GITHUB_TOKEN secret isn't set. Set it with `npx wrangler secret put GITHUB_TOKEN`.";
+
+/** The notes repo from wrangler.jsonc, with the GITHUB_TOKEN secret; undefined until the secret is set. */
+export function notesRepo(env: Env): NotesRepo | undefined {
+	return env.GITHUB_TOKEN ? { repo: env.NOTES_REPO, branch: env.NOTES_BRANCH, token: env.GITHUB_TOKEN } : undefined;
+}
+
+/** What to check, for the GitHub errors a setup mistake causes. */
+export function hint(status: number): string {
+	if (status === 401) return "The GITHUB_TOKEN secret is wrong or expired.";
+	if (status === 403) return "The GITHUB_TOKEN secret may lack Contents access to NOTES_REPO.";
+	if (status === 404) return "Check NOTES_REPO and NOTES_BRANCH in wrangler.jsonc, and that the token can read that repo.";
+	return "Try again in a moment.";
+}
