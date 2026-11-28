@@ -19,7 +19,7 @@ describe("the MCP route", () => {
 
 		const { tools } = await client.listTools();
 
-		expect(tools.map((tool) => tool.name)).toEqual(["list_notes"]);
+		expect(tools.map((tool) => tool.name)).toEqual(["list_notes", "read_note"]);
 		await client.close();
 	});
 
