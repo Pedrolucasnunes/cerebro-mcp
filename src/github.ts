@@ -110,6 +110,24 @@ async function putFile(notes: NotesRepo, path: string, content: string, message:
 }
 
 /**
+ * Deletes the version `sha` of `path`, in one commit with `message`, and gives the commit's sha.
+ * GitHub refuses with 409 when the file changed after that version was read, and with 404 when it's
+ * already gone. The file stays in the Git history.
+ */
+export async function deleteFile(notes: NotesRepo, path: string, message: string, sha: string): Promise<string> {
+	const response = await fetch(contentsUrl(notes, path), {
+		method: "DELETE",
+		headers: headers(notes.token),
+		body: JSON.stringify({ message, sha, branch: notes.branch }),
+	});
+	if (!response.ok) {
+		throw new GitHubError(response.status);
+	}
+	const body = (await response.json()) as { commit: { sha: string } };
+	return body.commit.sha;
+}
+
+/**
  * The contents API URL for `path`. Each segment is URL-encoded (spec §3), so the characters Git
  * allows in a name stay part of it: "?" and "#" don't end the path, "%" doesn't start an escape,
  * and a backslash doesn't read as a "/".

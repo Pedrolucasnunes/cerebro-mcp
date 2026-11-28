@@ -43,6 +43,11 @@ export class FakeGitHub {
 		this.hasCommits = true;
 	}
 
+	/** Deletes a file from the branch, as a push from somewhere else would. */
+	removeFile(path: string): void {
+		this.files.delete(path);
+	}
+
 	/** A file's content on the branch, or undefined when there's no such file. */
 	file(path: string): string | undefined {
 		return this.files.get(path)?.content;

@@ -106,11 +106,19 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		expect(github.commits).toHaveLength(0);
 	});
 
-	it("refuses to edit a path it may not write, without calling GitHub", async () => {
-		const result = await editNote(".trash/ideia-velha.md", "a", "b");
+	// The last two are readable, but not writable (spec §3): edit_note is a write.
+	it.each([
+		["Obsidian's trash", ".trash/ideia-velha.md"],
+		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
+		["a backslash", "notas\\windows.md"],
+	])("refuses to edit a path with %s, without calling GitHub", async (_case, path) => {
+		github.addFile(path, "# Fica\n");
+
+		const result = await editNote(path, "Fica", "Muda");
 
 		expect(result.isError).toBe(true);
 		expect(github.requests).toHaveLength(0);
+		expect(github.file(path)).toBe("# Fica\n");
 	});
 
 	it("turns a 500 from GitHub into a tool error that names it, and writes nothing", async () => {

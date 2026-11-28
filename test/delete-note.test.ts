@@ -93,6 +93,16 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.file(PATH)).toBe("# Mudada por outro agente\n");
 	});
 
+	it("says there's no note when another agent deleted it at the same moment", async () => {
+		github.addFile(PATH, "# Velha\n");
+		github.beforeWrite = () => github.removeFile(PATH);
+
+		const result = await deleteNote(PATH);
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain(`No note at ${PATH}`);
+	});
+
 	it("turns a 500 from GitHub into a tool error that names it, and deletes nothing", async () => {
 		github.addFile(PATH, "# Velha\n");
 		github.failWritesWith = 500;
