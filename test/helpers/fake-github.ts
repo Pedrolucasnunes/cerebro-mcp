@@ -18,6 +18,13 @@ export class FakeGitHub {
 	failWith: number | undefined;
 	/** When true, `fetch` throws as it does when the network fails: no response at all. */
 	networkDown = false;
+	/**
+	 * Runs as each write arrives, before GitHub checks it. A test uses it to play another agent that
+	 * commits at that very moment, so the Worker's write meets a newer version than the one it read.
+	 */
+	beforeWrite: (() => void) | undefined;
+	/** Every commit the Worker's writes made, in order. */
+	readonly commits: { message: string; path: string; sha: string }[] = [];
 	/** Files on the branch, path to content and blob sha, in the order they were added. */
 	private readonly files = new Map<string, { content: string; sha: string }>();
 	/** A new repo has no commits until the first file is added. */
@@ -82,8 +89,51 @@ export class FakeGitHub {
 			if (request.method === "GET") {
 				return this.readContents(path, url, request);
 			}
+			if (request.method === "PUT") {
+				return this.writeContents(path, url, (await request.json()) as WriteBody);
+			}
 		}
 		return errorResponse(404, "Not Found");
+	}
+
+	/**
+	 * PUT /repos/{owner}/{repo}/contents/{path}: creates a file, or replaces the version whose sha the
+	 * request names. Like GitHub, it refuses to create a file that's already there (422) and to replace
+	 * a version that's no longer the current one (409), so nothing gets overwritten by accident.
+	 */
+	private writeContents(path: string, url: URL, body: WriteBody): Response {
+		const branch = body.branch ?? DEFAULT_BRANCH;
+		if (branch !== this.repo.branch) {
+			return errorResponse(404, `Branch ${branch} not found`);
+		}
+		if (!body.message || typeof body.content !== "string") {
+			return errorResponse(422, 'Invalid request.\n\n"message" and "content" are required.');
+		}
+		this.beforeWrite?.();
+		const current = this.files.get(path);
+		if (current && body.sha === undefined) {
+			return errorResponse(422, 'Invalid request.\n\n"sha" wasn\'t supplied.');
+		}
+		if (body.sha !== undefined && body.sha !== current?.sha) {
+			return errorResponse(409, `${path} does not match ${body.sha}`);
+		}
+		this.addFile(path, utf8FromBase64(body.content));
+		const commit = this.commit(body.message, path);
+		const file = this.files.get(path);
+		return Response.json(
+			{
+				content: { type: "file", name: path.split("/").at(-1), path, sha: file?.sha, url: url.href },
+				commit: { sha: commit, message: body.message },
+			},
+			{ status: current ? 200 : 201 },
+		);
+	}
+
+	/** Records a commit and gives it a sha. */
+	private commit(message: string, path: string): string {
+		const sha = commitSha(this.commits.length + 1);
+		this.commits.push({ message, path, sha });
+		return sha;
 	}
 
 	/** GET /repos/{owner}/{repo}/contents/{path}, for a file. */
@@ -166,6 +216,14 @@ export class FakeGitHub {
 	}
 }
 
+/** The body of a write: PUT (message, content, branch, and sha to replace a file) or DELETE (message, sha, branch). */
+interface WriteBody {
+	message?: string;
+	content?: string;
+	sha?: string;
+	branch?: string;
+}
+
 interface TreeEntry {
 	path: string;
 	mode: string;
@@ -196,9 +254,27 @@ function base64Lines(bytes: Uint8Array): string {
 	return base64.match(/.{1,60}/g)?.join("\n") ?? "";
 }
 
+/**
+ * The text in a base64 content the Worker sent. Stricter than GitHub, which stores any bytes: the
+ * notes are UTF-8 text, so anything else means the Worker encoded the text wrong, and the test fails.
+ */
+function utf8FromBase64(base64: string): string {
+	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+	try {
+		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+	} catch {
+		throw new Error("The Worker sent a file content that isn't UTF-8 text in base64");
+	}
+}
+
 /** 40 hex characters shaped like a Git SHA, different in the first 7 for each version. */
 function blobSha(version: number): string {
 	return `${version.toString(16).padStart(7, "0")}${"b".repeat(33)}`;
+}
+
+/** A commit's sha: 7 hex digits that count the commits, so the first one is "0000001…". */
+function commitSha(count: number): string {
+	return `${count.toString(16).padStart(7, "0")}${"c".repeat(33)}`;
 }
 
 function treeSha(seed: number): string {
