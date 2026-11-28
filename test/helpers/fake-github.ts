@@ -97,6 +97,9 @@ export class FakeGitHub {
 			if (request.method === "PUT") {
 				return this.writeContents(path, url, (await request.json()) as WriteBody);
 			}
+			if (request.method === "DELETE") {
+				return this.deleteContents(path, (await request.json()) as WriteBody);
+			}
 		}
 		return errorResponse(404, "Not Found");
 	}
@@ -132,6 +135,31 @@ export class FakeGitHub {
 			},
 			{ status: current ? 200 : 201 },
 		);
+	}
+
+	/**
+	 * DELETE /repos/{owner}/{repo}/contents/{path}: deletes the version whose sha the request names.
+	 * Like GitHub, it answers 404 when there's no such file, and 409 when that version isn't the
+	 * current one any more.
+	 */
+	private deleteContents(path: string, body: WriteBody): Response {
+		const branch = body.branch ?? DEFAULT_BRANCH;
+		if (branch !== this.repo.branch) {
+			return errorResponse(404, `Branch ${branch} not found`);
+		}
+		if (!body.message || body.sha === undefined) {
+			return errorResponse(422, 'Invalid request.\n\n"message" and "sha" are required.');
+		}
+		this.beforeWrite?.();
+		const current = this.files.get(path);
+		if (!current) {
+			return errorResponse(404, "Not Found");
+		}
+		if (body.sha !== current.sha) {
+			return errorResponse(409, `${path} does not match ${body.sha}`);
+		}
+		this.files.delete(path);
+		return Response.json({ content: null, commit: { sha: this.commit(body.message, path), message: body.message } });
 	}
 
 	/** Records a commit and gives it a sha. */
