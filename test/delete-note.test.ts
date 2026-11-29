@@ -40,8 +40,9 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.commits.map((commit) => commit.message)).toEqual([`delete_note: ${PATH}`]);
 	});
 
-	it("deletes a note with ?, #, %, a space and accents in its name, each segment encoded", async () => {
-		const path = "ideias/e agora? #1 a 100% de ação.md";
+	// Not "?": the write rules refuse it, because Windows can't create it (spec §3).
+	it("deletes a note with #, %, a space and accents in its name, each segment encoded", async () => {
+		const path = "ideias/e agora #1 a 100% de ação.md";
 		github.addFile(path, "# Nome difícil\n");
 
 		await deleteNote(path);
@@ -49,7 +50,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.file(path)).toBeUndefined();
 		const request = github.requests.find((sent) => sent.method === "DELETE");
 		expect(new URL(request?.url ?? "").pathname).toBe(
-			"/repos/test-owner/test-notes/contents/ideias/e%20agora%3F%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
+			"/repos/test-owner/test-notes/contents/ideias/e%20agora%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
 		);
 	});
 
@@ -66,6 +67,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 	it.each([
 		["Obsidian's trash", ".trash/ideia-velha.md"],
 		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
+		["a name Windows refuses", "ideias/e agora?.md"],
 	])("refuses to delete a path with %s, without calling GitHub", async (_case, path) => {
 		github.addFile(path, "# Fica\n");
 

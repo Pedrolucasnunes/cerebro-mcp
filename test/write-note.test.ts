@@ -58,15 +58,16 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 		expect(github.requests.map((request) => request.method)).toEqual(["GET", "PUT"]);
 	});
 
-	it("writes a note with ?, #, %, a space and accents in its name, each segment encoded", async () => {
-		const path = "ideias/e agora? #1 a 100% de ação.md";
+	// Not "?": the write rules refuse it, because Windows can't create it (spec §3).
+	it("writes a note with #, %, a space and accents in its name, each segment encoded", async () => {
+		const path = "ideias/e agora #1 a 100% de ação.md";
 
 		await writeNote(path, "# Nome difícil\n");
 
 		expect(github.file(path)).toBe("# Nome difícil\n");
 		const put = github.requests.find((request) => request.method === "PUT");
 		expect(new URL(put?.url ?? "").pathname).toBe(
-			"/repos/test-owner/test-notes/contents/ideias/e%20agora%3F%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
+			"/repos/test-owner/test-notes/contents/ideias/e%20agora%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
 		);
 	});
 
@@ -76,11 +77,23 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
 		["a backslash", "notas\\windows.md"],
 		["a line break", "notas/linha\nnova.md"],
+		["a question mark, which Windows refuses", "estudos/Por que Workers?.md"],
+		["a name Windows reserves", "projetos/con.md"],
 	])("refuses to write a path with %s, without calling GitHub", async (_case, path) => {
 		const result = await writeNote(path, "# Nada\n");
 
 		expect(result.isError).toBe(true);
 		expect(github.requests).toHaveLength(0);
+	});
+
+	// The model reads the rules in the error and fixes the name on its own, without asking me (spec §3).
+	it("says which characters and names Windows refuses, and asks for another name", async () => {
+		const result = await writeNote("estudos/Por que Workers?.md", "# Por que Workers?\n");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain('< > : " | ? *');
+		expect(toolText(result)).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
+		expect(toolText(result)).toContain("Choose another name on your own");
 	});
 
 	it("writes nothing when the note changed at the same moment (409), and says to read it again", async () => {

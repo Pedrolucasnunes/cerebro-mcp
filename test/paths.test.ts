@@ -14,6 +14,8 @@ describe("the read rules", () => {
 		["more than 200 characters", `estudos/${"a".repeat(240)}.md`],
 		["a backslash", "notas\\windows.md"],
 		["a control character", "notas/sino\u0007.md"],
+		["a colon, which Windows refuses", "reunioes/Reunião: plano.md"],
+		["a name Windows reserves", "projetos/con.md"],
 	])("accept %s", (_case, path) => {
 		expect(readProblem(path)).toBeUndefined();
 	});
@@ -39,7 +41,12 @@ describe("the write rules", () => {
 	it.each([
 		["a note in a folder", "decisoes/aprovaoab.md"],
 		["spaces and accents", "estudos/dúvidas de ação.md"],
-		["a question mark", "ideias/e agora?.md"],
+		// Windows takes all of these: Git for Windows checks them out.
+		["a hash, a percent sign, brackets and a caret", "ideias/c# 100% [rascunho] ^v2.md"],
+		["a name that only starts like a reserved one", "projetos/console.md"],
+		["COM10, which Windows doesn't reserve", "projetos/com10.md"],
+		["a reserved name inside a longer one", "estudos/nulo.md"],
+		["a space before the extension", "ideias/nota .md"],
 		["exactly 200 characters", `estudos/${"a".repeat(189)}.md`],
 		// Characters, not bytes: "ç" takes 2 bytes in UTF-8, and an emoji takes 4.
 		["200 accented characters", `estudos/${"ç".repeat(189)}.md`],
@@ -62,5 +69,43 @@ describe("the write rules", () => {
 		["a delete character", "notas/apagar\u007f.md", "control"],
 	])("refuse %s", (_case, path, reason) => {
 		expect(writeProblem(path)).toContain(reason);
+	});
+
+	// The notes are also checked out on Windows, and Git for Windows refuses to create these names,
+	// which stops a `git pull` (spec §3).
+	it.each([
+		["a question mark", "estudos/Por que Workers?.md"],
+		["a colon", "reunioes/Reunião: plano.md"],
+		["double quotes", 'ideias/o "plano".md'],
+		["an asterisk", "ideias/a*b.md"],
+		["a less-than sign", "ideias/a<b.md"],
+		["a greater-than sign", "ideias/a>b.md"],
+		["a vertical bar", "ideias/a|b.md"],
+		["a folder that ends in a dot", "versoes/v1./nota.md"],
+		["a folder that ends in a space", "ideias /nota.md"],
+		["CON", "projetos/CON.md"],
+		["con, in lowercase", "projetos/con.md"],
+		["Aux, in mixed case", "projetos/Aux.md"],
+		["NUL, with two extensions", "projetos/nul.old.md"],
+		["PRN", "prn.md"],
+		["COM1", "com1.md"],
+		["COM9", "com9.md"],
+		["LPT1", "lpt1.md"],
+		["LPT9", "LPT9.md"],
+		["a reserved folder", "con/nota.md"],
+		["a reserved name, then a space", "con .md"],
+	])("refuse %s, which Windows can't create", (_case, path) => {
+		expect(writeProblem(path)).toContain("Windows");
+	});
+
+	// The model reads the rules in the error and fixes the name on its own, without asking me.
+	it("say what Windows refuses, and ask for another name", () => {
+		const problem = writeProblem("estudos/Por que Workers?.md");
+
+		expect(problem).toContain('< > : " | ? *');
+		expect(problem).toContain("end in a space or a dot");
+		expect(problem).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
+		expect(problem).toContain("in any case and with any extension");
+		expect(problem).toContain("Choose another name on your own");
 	});
 });

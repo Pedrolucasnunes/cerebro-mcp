@@ -75,6 +75,15 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 		expect(github.requests).toHaveLength(0);
 	});
 
+	// A slug can still be a name Windows reserves: "Aux" would make decisoes/aux.md (spec §3).
+	it.each(["Aux", "COM1", "nul"])("refuses a project whose log Windows can't create (%s), without calling GitHub", async (project) => {
+		const result = await recordDecision({ project });
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("Choose another name on your own");
+		expect(github.requests).toHaveLength(0);
+	});
+
 	// The path comes from the slug, which keeps only a-z, 0-9 and "-" (spec §3): no name leads out of decisoes/.
 	it("keeps the log in decisoes/ whatever the project's name, even one shaped like a path", async () => {
 		const result = await recordDecision({ project: "../.github/workflows" });
