@@ -17,6 +17,8 @@ export default defineConfig({
 					GITHUB_TOKEN: "github-token-for-tests",
 					NOTES_REPO: "test-owner/test-notes",
 					NOTES_BRANCH: "test-branch",
+					// Not São Paulo, so a hard-coded zone fails the tests too. Tokyo is UTC+9 all year.
+					TIMEZONE: "Asia/Tokyo",
 				},
 			},
 		}),
