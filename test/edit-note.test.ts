@@ -56,18 +56,38 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		expect(github.file(PATH)).toBe("# Plano\n\nUsar Cloudflare.\n\nCusta $& ou $1 ou $$.\n");
 	});
 
+	// Some editors start a file with a byte order mark, U+FEFF. An edit changes the passage and nothing else.
+	it("keeps a byte order mark at the start of the note", async () => {
+		github.addFile(PATH, `﻿${NOTE}`);
+
+		await editNote(PATH, "Usar Cloudflare.", "Usar Cloudflare Workers.");
+
+		expect(github.file(PATH)).toBe("﻿# Plano\n\nUsar Cloudflare Workers.\n\nMedir tudo.\n");
+	});
+
+	it("changes nothing when old_text isn't in the note, and says to copy it exactly", async () => {
+		github.addFile(PATH, NOTE);
+
+		const result = await editNote(PATH, "Usar AWS.", "Outro texto.");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain(`old_text isn't in ${PATH}`);
+		expect(toolText(result)).toContain("copy it exactly");
+		expect(github.commits).toHaveLength(0);
+	});
+
 	it.each([
-		["isn't in the note", "Usar AWS.", "0 times"],
-		["appears twice", "Usar", "2 times"],
+		["appears twice", "Usar"],
 		// "aa" starts at both the first and the second "a" of "aaa": that's ambiguous too.
-		["overlaps itself", "aa", "2 times"],
-	])("changes nothing when old_text %s, and says how often it appears", async (_case, oldText, howOften) => {
+		["overlaps itself", "aa"],
+	])("changes nothing when old_text %s, and says how often it appears", async (_case, oldText) => {
 		github.addFile(PATH, `${NOTE}\nUsar aaa.\n`);
 
 		const result = await editNote(PATH, oldText, "Outro texto.");
 
 		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain(howOften);
+		expect(toolText(result)).toContain("2 times");
+		expect(toolText(result)).toContain("copy more of the text around");
 		expect(github.commits).toHaveLength(0);
 	});
 
@@ -106,6 +126,8 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain("read it again");
+		// GitHub's docs: writes at the same moment conflict, even on other notes. The message says both.
+		expect(toolText(result)).toContain("or another write reached GitHub at the same moment");
 		expect(github.file(PATH)).toBe(`${NOTE}\nDe outro agente.\n`);
 	});
 

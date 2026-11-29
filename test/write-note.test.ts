@@ -91,6 +91,8 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain("Read it");
+		// GitHub's docs: writes at the same moment conflict, even on other notes. The message says both.
+		expect(toolText(result)).toContain("or another write reached GitHub at the same moment");
 		expect(github.file(PATH)).toBe("# De outro agente\n");
 	});
 
@@ -113,6 +115,18 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain("500");
 		expect(toolText(result)).not.toContain(TEST_GITHUB_TOKEN);
+		expect(github.file(PATH)).toBe("# Antes\n");
+	});
+
+	// A token that can only read gets 403 on every write.
+	it("says the token needs write access when GitHub refuses the write with 403", async () => {
+		github.addFile(PATH, "# Antes\n");
+		github.failWritesWith = 403;
+
+		const result = await writeNote(PATH, "# Depois\n");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("Contents read and write access");
 		expect(github.file(PATH)).toBe("# Antes\n");
 	});
 

@@ -124,6 +124,8 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain("422");
+		// A request GitHub finds invalid stays invalid: "try again" would be the wrong advice.
+		expect(toolText(result)).toContain("trying again won't help");
 		expect(github.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
 	});
 

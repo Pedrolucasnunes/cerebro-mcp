@@ -318,11 +318,12 @@ function base64Lines(bytes: Uint8Array): string {
 /**
  * The text in a base64 content the Worker sent. Stricter than GitHub, which stores any bytes: the
  * notes are UTF-8 text, so anything else means the Worker encoded the text wrong, and the test fails.
+ * A byte order mark stays the text's first character, as GitHub keeps every byte, so a test sees it.
  */
 function utf8FromBase64(base64: string): string {
 	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 	try {
-		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
+		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 	} catch {
 		throw new Error("The Worker sent a file content that isn't UTF-8 text in base64");
 	}

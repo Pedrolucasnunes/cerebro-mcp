@@ -133,6 +133,7 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 		const result = await recordDecision();
 
 		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("or other writes kept reaching GitHub at the same moment");
 		// The first try and 3 retries (spec §5.5).
 		expect(github.requests.filter((request) => request.method === "PUT")).toHaveLength(4);
 		expect(github.file(LOG_PATH)).not.toContain("v1 sem login");

@@ -90,6 +90,8 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain("Read it");
+		// GitHub's docs: writes at the same moment conflict, even on other notes. The message says both.
+		expect(toolText(result)).toContain("or another write reached GitHub at the same moment");
 		expect(github.file(PATH)).toBe("# Mudada por outro agente\n");
 	});
 
