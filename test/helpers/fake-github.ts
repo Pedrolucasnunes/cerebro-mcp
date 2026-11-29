@@ -6,8 +6,8 @@
  * gets 401, one without a User-Agent gets 403, a repo with no commits yet gets 409, and a tree read
  * without `recursive` lists only the top level. A file is read at the branch named by `ref` (the
  * default branch without it, which this fake leaves empty), and its path is URL-decoded once, as
- * GitHub does. Anything that isn't api.github.com throws, so a test fails if the Worker tries to
- * reach another host.
+ * GitHub does. A folder is read as what's directly in it, as GitHub answers. Anything that isn't
+ * api.github.com throws, so a test fails if the Worker tries to reach another host.
  */
 export class FakeGitHub {
 	/** Every request the Worker sent, in order. */
@@ -174,7 +174,7 @@ export class FakeGitHub {
 		return sha;
 	}
 
-	/** GET /repos/{owner}/{repo}/contents/{path}, for a file. */
+	/** GET /repos/{owner}/{repo}/contents/{path}, for a file or a folder. */
 	private readContents(path: string, url: URL, request: Request): Response {
 		const ref = url.searchParams.get("ref") ?? DEFAULT_BRANCH;
 		if (ref !== this.repo.branch) {
@@ -182,7 +182,7 @@ export class FakeGitHub {
 		}
 		const file = this.files.get(path);
 		if (!file) {
-			return errorResponse(404, "Not Found");
+			return this.readFolder(path, request) ?? errorResponse(404, "Not Found");
 		}
 		const bytes = new TextEncoder().encode(file.content);
 		const tooBig = bytes.byteLength > ONE_MB;
@@ -214,6 +214,29 @@ export class FakeGitHub {
 			download_url: `https://raw.githubusercontent.com/${this.repo.name}/${this.repo.branch}/${path}`,
 			_links: { self: url.href, git: `https://api.github.com/repos/${this.repo.name}/git/blobs/${file.sha}`, html: htmlUrl },
 		});
+	}
+
+	/**
+	 * A folder's contents: what's directly in it, or undefined when no file is under that path. As
+	 * GitHub documents it, the default media type answers with the list, and the "object" one with an
+	 * object of type "dir" that holds it in `entries`.
+	 */
+	private readFolder(path: string, request: Request): Response | undefined {
+		const children = new Map<string, "file" | "dir">();
+		for (const filePath of this.files.keys()) {
+			if (filePath.startsWith(`${path}/`)) {
+				const [name = "", ...deeper] = filePath.slice(path.length + 1).split("/");
+				children.set(name, deeper.length > 0 ? "dir" : "file");
+			}
+		}
+		if (children.size === 0) {
+			return undefined;
+		}
+		const entries = [...children].map(([name, type]) => ({ type, name, path: `${path}/${name}` }));
+		if (request.headers.get("Accept")?.includes("application/vnd.github.object")) {
+			return Response.json({ type: "dir", name: path.split("/").at(-1), path, sha: treeSha(path.length), entries });
+		}
+		return Response.json(entries);
 	}
 
 	/** The body of GET /repos/{owner}/{repo}/git/trees/{branch}, as GitHub documents it. */

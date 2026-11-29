@@ -71,6 +71,27 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		expect(github.commits).toHaveLength(0);
 	});
 
+	// An empty old_text is found at every position. The input schema refuses it before the tool runs.
+	it("refuses an empty old_text, without calling GitHub", async () => {
+		github.addFile(PATH, NOTE);
+
+		const result = await editNote(PATH, "", "Outro texto.");
+
+		expect(result.isError).toBe(true);
+		expect(github.requests).toHaveLength(0);
+		expect(github.file(PATH)).toBe(NOTE);
+	});
+
+	it("edits a note of almost 1 MB, and keeps the rest of it", async () => {
+		// About 950 KB of UTF-8: read as some 21,000 lines of base64, then sent back whole.
+		const rest = "Ação e decisão. ".repeat(50_000);
+		github.addFile(PATH, `${NOTE}\n${rest}\n`);
+
+		await editNote(PATH, "Usar Cloudflare.", "Usar Cloudflare Workers.");
+
+		expect(github.file(PATH)).toBe(`# Plano\n\nUsar Cloudflare Workers.\n\nMedir tudo.\n\n${rest}\n`);
+	});
+
 	it("writes nothing when the note changed after it was read (409), and says to read it again", async () => {
 		github.addFile(PATH, NOTE);
 		let done = false;
@@ -151,7 +172,7 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		if (!client) throw new Error("The MCP client didn't connect");
 		const { tools } = await client.listTools();
 
-		expect(tools.find((tool) => tool.name === "edit_note")?.annotations).toMatchObject({
+		expect(tools.find((tool) => tool.name === "edit_note")?.annotations).toEqual({
 			readOnlyHint: false,
 			destructiveHint: true,
 			openWorldHint: false,

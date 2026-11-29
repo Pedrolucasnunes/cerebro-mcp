@@ -58,6 +58,8 @@ describe("the write rules", () => {
 		["a bell character", "notas/sino\u0007.md", "control"],
 		["a line break", "notas/linha\nnova.md", "control"],
 		["a tab", "notas/com\ttab.md", "control"],
+		// DEL is a control character too, past the first 32.
+		["a delete character", "notas/apagar\u007f.md", "control"],
 	])("refuse %s", (_case, path, reason) => {
 		expect(writeProblem(path)).toContain(reason);
 	});

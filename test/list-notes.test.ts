@@ -176,6 +176,6 @@ describe.each(ERAS)("list_notes, for a %s client", (era) => {
 		const { tools } = await connected().listTools();
 		const listNotesTool = tools.find((tool) => tool.name === "list_notes");
 
-		expect(listNotesTool?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+		expect(listNotesTool?.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
 	});
 });

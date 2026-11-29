@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, connectMcp } from "./helpers/worker";
+import { type ToolEnv, toolEnv } from "../src/env";
+import { TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, connectMcp, testEnv } from "./helpers/worker";
 
 /** Every request the Worker hands to the MCP handler, recorded by the wrapper below. */
 const handedOver = vi.hoisted((): Request[] => []);
@@ -68,5 +69,13 @@ describe("the env the tools get", () => {
 			expect(env).toHaveProperty("GITHUB_TOKEN", TEST_GITHUB_TOKEN);
 			expect(JSON.stringify(env)).not.toContain(TEST_MCP_TOKEN);
 		}
+	});
+
+	// Checked by `npm run typecheck`, not by Vitest: the next line must fail to compile.
+	it("has no MCP_TOKEN in its type either, so a tool that mentions it doesn't compile", () => {
+		const forTools: ToolEnv = toolEnv(testEnv);
+
+		// @ts-expect-error ToolEnv has no MCP_TOKEN. If it ever gets one, the typecheck fails here.
+		expect(forTools.MCP_TOKEN).toBeUndefined();
 	});
 });

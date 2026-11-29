@@ -91,6 +91,13 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		expect(toolText(result)).toContain("Saved: ideias/2026-11-26-sem-titulo.md");
 	});
 
+	// The path comes from the slug, which keeps only a-z, 0-9 and "-" (spec §3): no title leads out of ideias/.
+	it("keeps the idea in ideias/ whatever its title, even one shaped like a path", async () => {
+		const result = await saveIdea("../.github/workflows/deploy.yml");
+
+		expect(toolText(result)).toContain("Saved: ideias/2026-11-26-github-workflows-deploy-yml.md");
+	});
+
 	it("keeps the title's heading on one line", async () => {
 		await saveIdea("Linha um\nlinha dois");
 
@@ -135,7 +142,7 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		if (!client) throw new Error("The MCP client didn't connect");
 		const { tools } = await client.listTools();
 
-		expect(tools.find((tool) => tool.name === "save_idea")?.annotations).toMatchObject({
+		expect(tools.find((tool) => tool.name === "save_idea")?.annotations).toEqual({
 			readOnlyHint: false,
 			destructiveHint: false,
 			openWorldHint: false,

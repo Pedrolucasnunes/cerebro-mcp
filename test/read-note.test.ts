@@ -36,6 +36,17 @@ describe.each(ERAS)("read_note, for a %s client", (era) => {
 		expect(toolText(result)).toBe(note);
 	});
 
+	it("returns a note of almost 1 MB whole", async () => {
+		// About 950 KB of UTF-8, which GitHub sends as some 21,000 lines of base64.
+		const note = `# Grande\n\n${"Ação e decisão. ".repeat(50_000)}\n`;
+		github.addFile("estudos/grande.md", note);
+
+		const result = await readNote("estudos/grande.md");
+
+		expect(result.isError).toBeFalsy();
+		expect(toolText(result)).toBe(note);
+	});
+
 	it("reads NOTES_REPO at NOTES_BRANCH, with one GitHub call", async () => {
 		github.addFile("decisoes/aprovaoab.md");
 
@@ -99,6 +110,16 @@ describe.each(ERAS)("read_note, for a %s client", (era) => {
 		expect(toolText(result)).toContain("No note at decisoes/outra.md");
 	});
 
+	// A folder's name can end in .md too. GitHub answers a folder with what's in it, not with a file.
+	it("says there's no note at a path that is a folder", async () => {
+		github.addFile("projetos/plano.md/v1.md", "# V1\n");
+
+		const result = await readNote("projetos/plano.md");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("No note at projetos/plano.md");
+	});
+
 	it("says a note over 1 MB is too big to read, instead of answering with no text", async () => {
 		github.addFile("estudos/enorme.md", "a".repeat(1024 * 1024 + 1));
 
@@ -145,7 +166,7 @@ describe.each(ERAS)("read_note, for a %s client", (era) => {
 		if (!client) throw new Error("The MCP client didn't connect");
 		const { tools } = await client.listTools();
 
-		expect(tools.find((tool) => tool.name === "read_note")?.annotations).toMatchObject({
+		expect(tools.find((tool) => tool.name === "read_note")?.annotations).toEqual({
 			readOnlyHint: true,
 			openWorldHint: false,
 		});

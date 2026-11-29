@@ -130,7 +130,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		if (!client) throw new Error("The MCP client didn't connect");
 		const { tools } = await client.listTools();
 
-		expect(tools.find((tool) => tool.name === "delete_note")?.annotations).toMatchObject({
+		expect(tools.find((tool) => tool.name === "delete_note")?.annotations).toEqual({
 			readOnlyHint: false,
 			destructiveHint: true,
 			idempotentHint: true,
