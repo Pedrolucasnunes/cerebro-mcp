@@ -26,6 +26,7 @@ One Markdown note per project, `decisoes/<project slug>.md`, starting with `# De
 
 - A project's decisions read in order, oldest first, in one note, and search can return the one entry that matches, by its heading (ADR 006).
 - The project name decides the note: "AprovaOAB MCP" and "aprovaoab mcp" share a log, "AprovaOAB" gets another. The tool's description tells the model to check the existing logs with `list_notes`.
+- A project whose slug is a name Windows reserves, such as "Aux" (`decisoes/aux.md`), gets an error that asks for another name (spec §3).
 - The title keeps the project name the first entry used.
 - An entry's heading is one line: line breaks in the decision become spaces.
 - It's the only tool in v1 that retries (spec §5.5; CLAUDE.md rule 6).

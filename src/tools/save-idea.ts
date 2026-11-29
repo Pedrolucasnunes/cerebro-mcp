@@ -31,7 +31,8 @@ export function registerSaveIdea(server: McpServer, env: ToolEnv): void {
 				return toolError(MISSING_GITHUB_TOKEN);
 			}
 
-			// Made of a date and a slug, so the path always passes the write rules (spec §3).
+			// Made of a date and a slug, so the path always passes the write rules (spec §3): a name
+			// that starts with the date can't be one Windows reserves, such as "con".
 			const base = `ideias/${dateIn(env.TIMEZONE, new Date())}-${slugify(title) || "sem-titulo"}`;
 			const note = `${heading(1, title)}\n\n${content.trim()}\n`;
 

@@ -46,6 +46,7 @@ describe("the write rules", () => {
 		["a name that only starts like a reserved one", "projetos/console.md"],
 		["COM10, which Windows doesn't reserve", "projetos/com10.md"],
 		["a reserved name inside a longer one", "estudos/nulo.md"],
+		["a reserved name at the end of a longer one", "projetos/falcon.md"],
 		["a space before the extension", "ideias/nota .md"],
 		["exactly 200 characters", `estudos/${"a".repeat(189)}.md`],
 		// Characters, not bytes: "ç" takes 2 bytes in UTF-8, and an emoji takes 4.

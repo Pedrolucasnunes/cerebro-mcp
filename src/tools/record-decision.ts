@@ -4,6 +4,7 @@ import { dateIn } from "../dates";
 import { appendDecision } from "../decisions";
 import type { ToolEnv } from "../env";
 import { GitHubError, createFile, readFile, replaceFile } from "../github";
+import { writeProblem } from "../paths";
 import { slugify } from "../slugs";
 import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
 
@@ -31,12 +32,17 @@ export function registerRecordDecision(server: McpServer, env: ToolEnv): void {
 			if (!slug) {
 				return toolError("The project name needs letters or digits.");
 			}
+			const path = `decisoes/${slug}.md`;
+			// A slug has only a-z, 0-9 and "-", but it can still be a name Windows reserves: "aux" (spec §3).
+			const problem = writeProblem(path);
+			if (problem) {
+				return toolError(`Can't record the decision in ${path}: ${problem}.`);
+			}
 			const repo = notesRepo(env);
 			if (!repo) {
 				return toolError(MISSING_GITHUB_TOKEN);
 			}
 
-			const path = `decisoes/${slug}.md`;
 			const message = `record_decision: ${path}`;
 			const entry = { project, date: dateIn(env.TIMEZONE, new Date()), decision, reason };
 			try {
