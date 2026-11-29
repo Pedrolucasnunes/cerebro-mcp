@@ -36,7 +36,10 @@ export function registerRecordDecision(server: McpServer, env: ToolEnv): void {
 			// A slug has only a-z, 0-9 and "-", but it can still be a name Windows reserves: "aux" (spec §3).
 			const problem = writeProblem(path);
 			if (problem) {
-				return toolError(`Can't record the decision in ${path}: ${problem}.`);
+				// The project's new name must be the same every time, or its decisions split into several logs (ADR 007).
+				return toolError(
+					`Can't record the decision in ${path}: ${problem}. Here, add a word to the project's name, such as "${project} app", and use that name every time, so its decisions stay in one log.`,
+				);
 			}
 			const repo = notesRepo(env);
 			if (!repo) {

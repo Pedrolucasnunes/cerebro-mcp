@@ -16,15 +16,17 @@ const WINDOWS_CHARACTERS = /[<>:"|?*]/;
 /**
  * The names Windows keeps for devices, in any case and with any extension: "con.md" and
  * "Aux.old.md" are as reserved as CON. A space before the extension doesn't help: "con .md" too.
+ * The ^ means only a name that starts with one counts, so "falcon.md" passes.
  */
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(\.|$)/i;
 
 /**
- * The answer for a name Windows can't create. It lists everything Windows refuses, so the model
- * can choose a name that passes and try again on its own, without asking me (spec §3).
+ * The answer for a name Windows can't create. It lists what this rule refuses, so a model creating
+ * a note can choose a name that passes and try again on its own, without asking me (spec §3). A
+ * note that already has such a name, made outside MCP, has no other name to choose.
  */
 const WINDOWS_PROBLEM =
-	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9, in any case and with any extension. Choose another name on your own, without asking, and try again';
+	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9, in any case and with any extension. To create a note, choose another name on your own, without asking, and try again. A note that already has such a name can be read, but not changed through MCP';
 
 /**
  * Why `read_note` can't read this path. A tool reads only notes, but every note `list_notes` can
