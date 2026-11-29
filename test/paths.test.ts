@@ -45,12 +45,14 @@ describe("the write rules", () => {
 		["a hash, a percent sign, brackets and a caret", "ideias/c# 100% [rascunho] ^v2.md"],
 		["a name that only starts like a reserved one", "projetos/console.md"],
 		["COM10, which Windows doesn't reserve", "projetos/com10.md"],
+		["COM0, which Git for Windows checks out", "projetos/com0.md"],
 		["a reserved name inside a longer one", "estudos/nulo.md"],
 		["a reserved name at the end of a longer one", "projetos/falcon.md"],
 		["a space before the extension", "ideias/nota .md"],
 		["exactly 200 characters", `estudos/${"a".repeat(189)}.md`],
 		// Characters, not bytes: "ç" takes 2 bytes in UTF-8, and an emoji takes 4.
 		["200 accented characters", `estudos/${"ç".repeat(189)}.md`],
+		// The rule counts characters, but Windows can't check this one out: a name over 255 UTF-16 units (spec §10).
 		["200 characters with emoji", `estudos/${"😀".repeat(189)}.md`],
 	])("accept %s", (_case, path) => {
 		expect(writeProblem(path)).toBeUndefined();
@@ -95,18 +97,21 @@ describe("the write rules", () => {
 		["LPT9", "LPT9.md"],
 		["a reserved folder", "con/nota.md"],
 		["a reserved name, then a space", "con .md"],
+		["a reserved name, then two spaces", "com1  .md"],
 	])("refuse %s, which Windows can't create", (_case, path) => {
 		expect(writeProblem(path)).toContain("Windows");
 	});
 
-	// The model reads the rules in the error and fixes the name on its own, without asking me.
-	it("say what Windows refuses, and ask for another name", () => {
+	// The model reads the rules in the error and fixes the name on its own, without asking me. A note
+	// that already has such a name has no other name to choose: it can only be read through MCP.
+	it("say what Windows refuses, ask for another name to create a note, and say an existing one is read-only", () => {
 		const problem = writeProblem("estudos/Por que Workers?.md");
 
 		expect(problem).toContain('< > : " | ? *');
 		expect(problem).toContain("end in a space or a dot");
 		expect(problem).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
 		expect(problem).toContain("in any case and with any extension");
-		expect(problem).toContain("Choose another name on your own");
+		expect(problem).toContain("To create a note, choose another name on your own");
+		expect(problem).toContain("A note that already has such a name can be read, but not changed through MCP");
 	});
 });

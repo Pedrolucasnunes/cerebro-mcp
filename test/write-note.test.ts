@@ -93,7 +93,7 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain('< > : " | ? *');
 		expect(toolText(result)).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
-		expect(toolText(result)).toContain("Choose another name on your own");
+		expect(toolText(result)).toContain("choose another name on your own");
 	});
 
 	it("writes nothing when the note changed at the same moment (409), and says to read it again", async () => {

@@ -166,6 +166,17 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		expect(github.file(path)).toBe("# Fica\n");
 	});
 
+	// Made outside MCP, say on GitHub: there's no other name to choose, so the error says it's read-only.
+	it("says a note with a name Windows refuses can be read, but not changed through MCP", async () => {
+		github.addFile("ideias/e agora?.md", "# E agora?\n");
+
+		const result = await editNote("ideias/e agora?.md", "E agora", "E depois");
+
+		expect(result.isError).toBe(true);
+		expect(toolText(result)).toContain("can be read, but not changed through MCP");
+		expect(github.file("ideias/e agora?.md")).toBe("# E agora?\n");
+	});
+
 	it("turns a 500 from GitHub into a tool error that names it, and writes nothing", async () => {
 		github.addFile(PATH, NOTE);
 		github.failWritesWith = 500;

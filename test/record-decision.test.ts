@@ -75,12 +75,14 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 		expect(github.requests).toHaveLength(0);
 	});
 
-	// A slug can still be a name Windows reserves: "Aux" would make decisoes/aux.md (spec §3).
+	// A slug can still be a name Windows reserves: "Aux" would make decisoes/aux.md (spec §3). The new
+	// name must stay the same every time, or one project's decisions end up in several logs (ADR 007).
 	it.each(["Aux", "COM1", "nul"])("refuses a project whose log Windows can't create (%s), without calling GitHub", async (project) => {
 		const result = await recordDecision({ project });
 
 		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain("Choose another name on your own");
+		expect(toolText(result)).toContain("choose another name on your own");
+		expect(toolText(result)).toContain("use that name every time");
 		expect(github.requests).toHaveLength(0);
 	});
 
