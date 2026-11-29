@@ -47,8 +47,9 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		expect(github.file(PATH)).toBe("# Plano\n\nUsar Cloudflare.\n");
 	});
 
-	// In JavaScript's replace(), "$&" and "$1" in the replacement mean "the match" and "group 1".
-	it("writes $& and $1 in new_text as they are", async () => {
+	// In JavaScript's replace(), "$&" in the replacement means "the match" and "$$" means "$"; with a
+	// regular expression, "$1" means its first group.
+	it("writes $&, $1 and $$ in new_text as they are", async () => {
 		github.addFile(PATH, NOTE);
 
 		await editNote(PATH, "Medir tudo.", "Custa $& ou $1 ou $$.");

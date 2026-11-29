@@ -41,8 +41,11 @@ export function registerWriteNote(server: McpServer, env: ToolEnv): void {
 				}
 				return text(`Saved: ${path} (commit ${commit.slice(0, 7)})`);
 			} catch (error) {
+				// 409: the note changed after the read above, or another write reached GitHub at that moment.
 				if (error instanceof GitHubError && error.status === 409) {
-					return toolError(`${path} changed at the same moment, so nothing was written. Read it, then try again.`);
+					return toolError(
+						`${path} changed, or another write reached GitHub at the same moment, so nothing was written. Read it, then try again.`,
+					);
 				}
 				if (error instanceof GitHubError) {
 					return gitHubFailure(`write ${path}`, error);

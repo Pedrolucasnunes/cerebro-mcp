@@ -54,7 +54,7 @@ export function registerRecordDecision(server: McpServer, env: ToolEnv): void {
 							return text(`Recorded in ${path}`);
 						}
 					} catch (error) {
-						// 409: the log changed after it was read, or another write came at the same moment.
+						// 409: the log changed after it was read, or another write reached GitHub at that moment.
 						if (!(error instanceof GitHubError && error.status === 409)) {
 							throw error;
 						}
@@ -69,7 +69,7 @@ export function registerRecordDecision(server: McpServer, env: ToolEnv): void {
 				throw error;
 			}
 			return toolError(
-				`Couldn't record the decision: ${path} kept changing while it was being written (${MAX_RETRIES} retries). Try again in a moment.`,
+				`Couldn't record the decision: ${path} kept changing, or other writes kept reaching GitHub at the same moment (${MAX_RETRIES} retries). Try again in a moment.`,
 			);
 		},
 	);

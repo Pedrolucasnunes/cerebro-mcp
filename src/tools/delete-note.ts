@@ -42,9 +42,11 @@ export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
 				if (error instanceof GitHubError && error.status === 404) {
 					return noNote;
 				}
-				// 409: the note changed after it was read, or another write came at that moment.
+				// 409: the note changed after it was read, or another write reached GitHub at that moment.
 				if (error instanceof GitHubError && error.status === 409) {
-					return toolError(`${path} changed at the same moment, so nothing was deleted. Read it, then try again.`);
+					return toolError(
+						`${path} changed, or another write reached GitHub at the same moment, so nothing was deleted. Read it, then try again.`,
+					);
 				}
 				if (error instanceof GitHubError) {
 					return gitHubFailure(`delete ${path}`, error);

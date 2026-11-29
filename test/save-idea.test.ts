@@ -104,7 +104,7 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		expect(github.file("ideias/2026-11-26-linha-um-linha-dois.md")).toBe("# Linha um linha dois\n\nUma ideia para guardar.\n");
 	});
 
-	// GitHub's docs warn that writes at the same moment conflict: the one that loses gets 409.
+	// GitHub's docs warn that writes at the same moment conflict: the one that loses gets an error, usually 409.
 	it.each([409, 500])("turns a %i from GitHub into a tool error that names it, and saves nothing", async (status) => {
 		github.failWith = status;
 

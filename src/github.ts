@@ -88,8 +88,8 @@ export async function createFile(notes: NotesRepo, path: string, content: string
 /**
  * Replaces the version `sha` of `path` with `content`, in one commit with `message`, and gives the
  * commit's sha. GitHub refuses with 409 when the file changed after that version was read, so a
- * change in between is never overwritten. Writes at the same moment can also get 409, as GitHub's
- * docs warn: "use these endpoints serially".
+ * change in between is never overwritten. Writes at the same moment can fail too, usually with 409:
+ * GitHub's docs say to "use these endpoints serially".
  */
 export function replaceFile(notes: NotesRepo, path: string, content: string, message: string, sha: string): Promise<string> {
 	return putFile(notes, path, content, message, sha);
@@ -137,18 +137,20 @@ function contentsUrl(notes: NotesRepo, path: string): string {
 	return `https://api.github.com/repos/${notes.repo}/contents/${encodedPath}`;
 }
 
-/** The text in a base64 file content. GitHub breaks the base64 into lines, and `atob` skips those. */
+/**
+ * The text in a base64 file content. GitHub breaks the base64 into lines, and `fromBase64` skips
+ * those. Both helpers use the runtime's own base64 functions: a loop in JavaScript over every byte
+ * took about 10 ms of CPU for a 100 KB note, the free plan's whole budget for a request (NFR6).
+ */
 function fromBase64(base64: string): string {
-	// atob gives one character per byte; TextDecoder turns the bytes back into UTF-8 text.
-	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-	return new TextDecoder().decode(bytes);
+	// ignoreBOM: true keeps a byte order mark as the text's first character, so an edit writes it
+	// back. fatal: false turns bytes that aren't UTF-8 into "�" instead of failing (spec §10).
+	return new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(Uint8Array.fromBase64(base64));
 }
 
 /** Base64 of the text's UTF-8 bytes, the way the contents API takes a file. */
 function toBase64(text: string): string {
-	// btoa takes one character per byte, so the UTF-8 bytes go through such a string first.
-	const bytes = new TextEncoder().encode(text);
-	return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+	return new TextEncoder().encode(text).toBase64();
 }
 
 function headers(token: string, accept = "application/vnd.github+json"): HeadersInit {

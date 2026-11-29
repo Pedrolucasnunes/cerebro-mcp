@@ -21,13 +21,14 @@ The tools that read and write follow the same rule (PR 2, spec §3). `read_note`
 - **A fixed list of folders to hide** (`.obsidian/`, `.trash/`, `.github/`): it misses a renamed Obsidian config folder and the hidden folders of any other tool.
 - **A list of the folders that hold notes** (`ideias/`, `decisoes/`, …): every new folder would need a code change, while §4.1 allows any folder.
 - **Obsidian's "Excluded files" setting, or an ignore file in the repo**: one more file to read on every call, and a second place to configure.
+- **The same path rules for reads and writes**, the spec's first wording: one rule to explain, but `read_note` would refuse some notes `list_notes` shows, such as one whose path is over 200 characters, so the model couldn't read a note it was just shown.
 
 ## Consequences
 
 - Moving a note to Obsidian's trash takes it out of the list, and from PR 3 out of search.
 - A note can't live in a folder whose name starts with a dot: it would exist in the repo but never be listed or found.
 - No tool reaches a file that isn't a note: `.obsidian/`, `.trash/` and `.github/` are out of reach through MCP, so `write_note` can't create a note the list would never show.
-- A note whose path is over 200 characters can be read through MCP, but not changed (spec §10).
+- A note whose path is over 200 characters, or has a backslash or a control character, can be read through MCP, but not changed (spec §10).
 
 ## Revisit when
 

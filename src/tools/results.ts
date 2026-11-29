@@ -29,10 +29,13 @@ export function gitHubFailure(action: string, error: GitHubError) {
 	return toolError(`Couldn't ${action}: ${error.message}. ${hint(error.status)}`);
 }
 
-/** What to check, for the GitHub errors a setup mistake causes. */
-export function hint(status: number): string {
+/** What to check or do next, for each kind of GitHub error. */
+function hint(status: number): string {
 	if (status === 401) return "The GITHUB_TOKEN secret is wrong or expired.";
-	if (status === 403) return "The GITHUB_TOKEN secret may lack Contents access to NOTES_REPO.";
+	// GitHub also answers 403 when it limits how fast a token can make requests.
+	if (status === 403) return "The GITHUB_TOKEN secret may lack Contents read and write access to NOTES_REPO, or GitHub is limiting requests for a while.";
 	if (status === 404) return "Check NOTES_REPO and NOTES_BRANCH in wrangler.jsonc, and that the token can read that repo.";
+	// 422 is about the request itself, so sending it again gets the same answer.
+	if (status === 422) return "GitHub found the request invalid, so trying again won't help.";
 	return "Try again in a moment.";
 }

@@ -9,7 +9,7 @@ describe("slugify", () => {
 		["ação & reação", "acao-reacao"],
 		["ÁÉÍÓÚ ÇÃÕ", "aeiou-cao"],
 		["v1.2 do plano", "v1-2-do-plano"],
-		// "º" is a symbol of its own, not an "o" with an accent, so it becomes a "-".
+		// "º" is a letter of its own in Unicode, not an "o" with a mark: NFD leaves it whole, so it becomes a "-".
 		["Ideia nº 2", "ideia-n-2"],
 		["!!!", ""],
 		["", ""],
