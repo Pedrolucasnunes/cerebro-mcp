@@ -41,11 +41,23 @@ describe("the write rules", () => {
 	it.each([
 		["a note in a folder", "decisoes/aprovaoab.md"],
 		["spaces and accents", "estudos/dúvidas de ação.md"],
-		// Windows takes all of these: Git for Windows checks them out.
+		// Windows takes all of these: Git for Windows 2.50.1 checked each one out (ADR 009).
 		["a hash, a percent sign, brackets and a caret", "ideias/c# 100% [rascunho] ^v2.md"],
 		["a name that only starts like a reserved one", "projetos/console.md"],
 		["COM10, which Windows doesn't reserve", "projetos/com10.md"],
 		["COM0, which Git for Windows checks out", "projetos/com0.md"],
+		["COM0 as a folder", "com0/nota.md"],
+		["a superscript digit in a file name", "projetos/com¹.md"],
+		["COM², in uppercase", "projetos/COM².md"],
+		["LPT³ at the top", "lpt³.md"],
+		["a superscript name with another extension", "ideias/com¹.old.md"],
+		["a superscript folder below the top", "ideias/com¹/nota.md"],
+		["an LPT³ folder deeper down", "a/b/LPT³/nota.md"],
+		["CONIN without its $", "projetos/conin.md"],
+		["CONOUT without its $", "projetos/conout.md"],
+		["LPT10", "projetos/lpt10.md"],
+		["LPT0 with a letter after it", "projetos/lpt0x.md"],
+		["CONIN$ with a letter after it", "projetos/conin$x.md"],
 		["a reserved name inside a longer one", "estudos/nulo.md"],
 		["a reserved name at the end of a longer one", "projetos/falcon.md"],
 		["a space before the extension", "ideias/nota .md"],
@@ -75,7 +87,7 @@ describe("the write rules", () => {
 	});
 
 	// The notes are also checked out on Windows, and Git for Windows refuses to create these names,
-	// which stops a `git pull` (spec §3).
+	// which stops a `git pull` (spec §3). Git for Windows 2.50.1 refused each one (ADR 009).
 	it.each([
 		["a question mark", "estudos/Por que Workers?.md"],
 		["a colon", "reunioes/Reunião: plano.md"],
@@ -98,6 +110,31 @@ describe("the write rules", () => {
 		["a reserved folder", "con/nota.md"],
 		["a reserved name, then a space", "con .md"],
 		["a reserved name, then two spaces", "com1  .md"],
+		["LPT0", "lpt0.md"],
+		["LPT0, in uppercase", "projetos/LPT0.md"],
+		["LPT0, with another extension", "lpt0.old.md"],
+		["LPT0, then a space", "lpt0 .md"],
+		["an LPT0 folder", "lpt0/nota.md"],
+		["CONIN$", "conin$.md"],
+		["CONIN$, in uppercase", "projetos/CONIN$.md"],
+		["CONIN$, with another extension", "Conin$.old.md"],
+		["CONIN$, then a space", "conin$ .md"],
+		["a CONIN$ folder", "conin$/nota.md"],
+		["CONOUT$", "conout$.md"],
+		["CONOUT$, in uppercase", "projetos/CONOUT$.md"],
+		["CONOUT$, with another extension", "conout$.old.md"],
+		["CONOUT$, then a space", "conout$ .md"],
+		["a CONOUT$ folder", "conout$/nota.md"],
+		// Windows itself refuses these, not Git: Git creates a folder at the top by its bare name, and
+		// Windows reads a bare COM¹ as a device. One level down they work, so they pass above.
+		["a COM¹ folder at the top", "com¹/nota.md"],
+		["a COM² folder at the top", "com²/nota.md"],
+		["a COM³ folder at the top", "com³/nota.md"],
+		["an LPT¹ folder at the top", "lpt¹/nota.md"],
+		["an LPT² folder at the top", "lpt²/nota.md"],
+		["an LPT³ folder at the top", "lpt³/nota.md"],
+		["a COM¹ folder at the top, in uppercase", "COM¹/nota.md"],
+		["an Lpt² folder at the top, in mixed case", "Lpt²/nota.md"],
 	])("refuse %s, which Windows can't create", (_case, path) => {
 		expect(writeProblem(path)).toContain("Windows");
 	});
@@ -109,7 +146,8 @@ describe("the write rules", () => {
 
 		expect(problem).toContain('< > : " | ? *');
 		expect(problem).toContain("end in a space or a dot");
-		expect(problem).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
+		expect(problem).toContain("CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$");
+		expect(problem).toContain("A folder at the top of the notes can't be COM¹, COM², COM³, LPT¹, LPT² or LPT³");
 		expect(problem).toContain("in any case and with any extension");
 		expect(problem).toContain("To create a note, choose another name on your own");
 		expect(problem).toContain("A note that already has such a name can be read, but not changed through MCP");

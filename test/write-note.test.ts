@@ -92,7 +92,7 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 
 		expect(result.isError).toBe(true);
 		expect(toolText(result)).toContain('< > : " | ? *');
-		expect(toolText(result)).toContain("CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9");
+		expect(toolText(result)).toContain("CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$");
 		expect(toolText(result)).toContain("choose another name on your own");
 	});
 
