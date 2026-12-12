@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolEnv } from "../env";
 import { GitHubError, deleteFile, readFile } from "../github";
-import { writeProblem } from "../paths";
+import { readProblem } from "../paths";
 import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
 
 export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
@@ -19,7 +19,9 @@ export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
 			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		},
 		async ({ path }) => {
-			const problem = writeProblem(path);
+			// Only the read rules: a delete creates no name, and deleting is how to get rid of a note whose
+			// name breaks the write rules (spec §3). What guards a delete is the approval the app asks for.
+			const problem = readProblem(path);
 			if (problem) {
 				return toolError(`Can't delete "${path}": ${problem}.`);
 			}

@@ -13,7 +13,7 @@ The notes repo is also an Obsidian vault and a GitHub repo, so it can hold Markd
 
 A note is a `.md` file with no path segment starting with `.`. One function, `isNote` in `src/notes.ts`, decides it. `list_notes` uses it, and PR 3's indexing will use it too.
 
-The tools that read and write follow the same rule (PR 2, spec §3). `read_note` reads only notes, but any note `list_notes` can show, whatever its length or characters. The tools that write also refuse paths over 200 characters, backslashes, control characters, and the names Windows can't create: `< > : " | ? *`, a name ending in a space or a dot, and CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ and CONOUT$, in any case and with any extension, plus a folder at the top of the notes named COM¹ to COM³ or LPT¹ to LPT³. The notes are also checked out on Windows, where Git can't create those names. The error for them lists what this rule refuses. To create a note, the model can choose another name on its own; a note that already has such a name, made outside MCP, can be read, but not changed through MCP.
+The tools that read and write follow the same rule (PR 2, spec §3). `read_note` and `delete_note` take only notes, but any note `list_notes` can show, whatever its length or characters. The tools that create or change a note also refuse paths over 200 characters, backslashes, control characters, and the names Windows can't create: `< > : " | ? *`, a name ending in a space or a dot, and CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ and CONOUT$, in any case and with any extension, plus a folder at the top of the notes named COM¹ to COM³ or LPT¹ to LPT³. The notes are also checked out on Windows, where Git can't create those names. The error for them lists what this rule refuses. To create a note, the model can choose another name on its own; a note that already has such a name, made outside MCP, can be read or deleted, but not changed, through MCP. A delete creates no name, and deleting is how to get rid of such a note, so `delete_note` follows only the read rules. What guards a delete is my approval in the app, since the tool is marked destructive.
 
 The list of reserved names comes from what Git for Windows does, tested name by name, not from a list in any documentation. The test ran on my PC (Git for Windows 2.50.1, Windows 11, 2026-12-12). Each name got a throwaway repo, holding a commit built with Git's plumbing so it could carry any name, then `git reset --hard` wrote it to disk.
 
@@ -29,13 +29,14 @@ The list of reserved names comes from what Git for Windows does, tested name by 
 - **Obsidian's "Excluded files" setting, or an ignore file in the repo**: one more file to read on every call, and a second place to configure.
 - **The same path rules for reads and writes**, the spec's first wording: one rule to explain, but `read_note` would refuse some notes `list_notes` shows, such as one whose path is over 200 characters, so the model couldn't read a note it was just shown.
 - **Allowing the names Windows can't create**, with a row in spec §10: GitHub accepts them, but one note named "Por que Workers?" would stop `git pull` in the vault on Windows until it's renamed on GitHub.
+- **`delete_note` under the write rules too**: one set of rules for every tool that changes the repo, but a note whose name breaks them couldn't be deleted through MCP, though deleting it is how to fix the problem.
 
 ## Consequences
 
 - Moving a note to Obsidian's trash takes it out of the list, and from PR 3 out of search.
 - A note can't live in a folder whose name starts with a dot: it would exist in the repo but never be listed or found.
 - No tool reaches a file that isn't a note: `.obsidian/`, `.trash/` and `.github/` are out of reach through MCP, so `write_note` can't create a note the list would never show.
-- A note whose path is over 200 characters, or has a backslash, a control character or a name Windows can't create, can be read through MCP, but not changed (spec §10).
+- A note whose path is over 200 characters, or has a backslash, a control character or a name Windows can't create, can be read and deleted through MCP, but not written or edited (spec §10). Claude can rename one: read it, write its text under a valid name, then delete the old one, each step approved in the app.
 - When the model picks a name Windows refuses, the error says what to avoid, and the model can choose another name without asking me.
 - Two names that differ only in case, such as `Ideias/` and `ideias/`, are still allowed, and they clash on Windows. So do names too long for Windows (spec §10).
 

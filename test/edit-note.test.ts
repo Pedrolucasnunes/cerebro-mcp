@@ -167,7 +167,7 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 	});
 
 	// Made outside MCP, say on GitHub: there's no other name to choose, so the error says it's read-only.
-	it("says a note with a name Windows refuses can be read, but not changed through MCP", async () => {
+	it("says a note with a name Windows refuses can be read or deleted, but not edited through MCP", async () => {
 		github.addFile("ideias/e agora?.md", "# E agora?\n");
 
 		const result = await editNote("ideias/e agora?.md", "E agora", "E depois");

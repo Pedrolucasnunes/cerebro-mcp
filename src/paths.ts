@@ -34,11 +34,12 @@ const WINDOWS_TOP_FOLDERS = /^(com|lpt)[¹²³]$/i;
  * note that already has such a name, made outside MCP, has no other name to choose.
  */
 const WINDOWS_PROBLEM =
-	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$, in any case and with any extension. A folder at the top of the notes can\'t be COM¹, COM², COM³, LPT¹, LPT² or LPT³ either. To create a note, choose another name on your own, without asking, and try again. A note that already has such a name can be read, but not changed through MCP';
+	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$, in any case and with any extension. A folder at the top of the notes can\'t be COM¹, COM², COM³, LPT¹, LPT² or LPT³ either. To create a note, choose another name on your own, without asking, and try again. A note that already has such a name can be read or deleted, but not changed, through MCP';
 
 /**
- * Why `read_note` can't read this path. A tool reads only notes, but every note `list_notes` can
- * show: Git never makes a path with a leading "/" or an empty folder name, so all of them pass.
+ * Why `read_note` can't read this path, or `delete_note` delete it. A tool reads only notes, but
+ * every note `list_notes` can show: Git never makes a path with a leading "/" or an empty folder
+ * name, so all of them pass.
  */
 export function readProblem(path: string): string | undefined {
 	if (!isNote(path)) {
