@@ -14,11 +14,19 @@ const MAX_WRITE_LENGTH = 200;
 const WINDOWS_CHARACTERS = /[<>:"|?*]/;
 
 /**
- * The names Windows keeps for devices, in any case and with any extension: "con.md" and
+ * The device names Git for Windows refuses, in any case and with any extension: "con.md" and
  * "Aux.old.md" are as reserved as CON. A space before the extension doesn't help: "con .md" too.
- * The ^ means only a name that starts with one counts, so "falcon.md" passes.
+ * The ^ means only a name that starts with one counts, so "falcon.md" passes. The list is what
+ * Git for Windows 2.50.1 refused when tested, and it accepted COM0 (ADR 009).
  */
-const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(\.|$)/i;
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[0-9]|conin\$|conout\$) *(\.|$)/i;
+
+/**
+ * The folders Windows itself can't create at the top of the notes. Git creates a folder there by
+ * its bare name, and Windows reads a bare COM¹ as a device. One level down, or in a file name such
+ * as "com¹.md", they work (ADR 009).
+ */
+const WINDOWS_TOP_FOLDERS = /^(com|lpt)[¹²³]$/i;
 
 /**
  * The answer for a name Windows can't create. It lists what this rule refuses, so a model creating
@@ -26,7 +34,7 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(\.|$)/i;
  * note that already has such a name, made outside MCP, has no other name to choose.
  */
 const WINDOWS_PROBLEM =
-	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9, in any case and with any extension. To create a note, choose another name on your own, without asking, and try again. A note that already has such a name can be read, but not changed through MCP';
+	'Windows can\'t create that name, and the notes are checked out on Windows too. A folder or file name there can\'t have < > : " | ? *, can\'t end in a space or a dot, and can\'t be CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$, in any case and with any extension. A folder at the top of the notes can\'t be COM¹, COM², COM³, LPT¹, LPT² or LPT³ either. To create a note, choose another name on your own, without asking, and try again. A note that already has such a name can be read, but not changed through MCP';
 
 /**
  * Why `read_note` can't read this path. A tool reads only notes, but every note `list_notes` can
@@ -66,7 +74,9 @@ export function writeProblem(path: string): string | undefined {
 	if (/\p{Cc}/u.test(path)) {
 		return "it has a control character, such as a line break or a tab";
 	}
-	if (path.split("/").some(windowsRefuses)) {
+	// The first name is a folder whenever there's more than one, since a note's own name ends in ".md".
+	const names = path.split("/");
+	if (names.some(windowsRefuses) || WINDOWS_TOP_FOLDERS.test(names[0])) {
 		return WINDOWS_PROBLEM;
 	}
 	return undefined;

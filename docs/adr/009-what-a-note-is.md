@@ -13,7 +13,13 @@ The notes repo is also an Obsidian vault and a GitHub repo, so it can hold Markd
 
 A note is a `.md` file with no path segment starting with `.`. One function, `isNote` in `src/notes.ts`, decides it. `list_notes` uses it, and PR 3's indexing will use it too.
 
-The tools that read and write follow the same rule (PR 2, spec §3). `read_note` reads only notes, but any note `list_notes` can show, whatever its length or characters. The tools that write also refuse paths over 200 characters, backslashes, control characters, and the names Windows can't create: `< > : " | ? *`, a name ending in a space or a dot, and CON, PRN, AUX, NUL, COM1 to COM9 and LPT1 to LPT9, in any case and with any extension. The notes are also checked out on Windows, where Git can't create those names. The error for them lists what this rule refuses. To create a note, the model can choose another name on its own; a note that already has such a name, made outside MCP, can be read, but not changed through MCP.
+The tools that read and write follow the same rule (PR 2, spec §3). `read_note` reads only notes, but any note `list_notes` can show, whatever its length or characters. The tools that write also refuse paths over 200 characters, backslashes, control characters, and the names Windows can't create: `< > : " | ? *`, a name ending in a space or a dot, and CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ and CONOUT$, in any case and with any extension, plus a folder at the top of the notes named COM¹ to COM³ or LPT¹ to LPT³. The notes are also checked out on Windows, where Git can't create those names. The error for them lists what this rule refuses. To create a note, the model can choose another name on its own; a note that already has such a name, made outside MCP, can be read, but not changed through MCP.
+
+The list of reserved names comes from what Git for Windows does, tested name by name, not from a list in any documentation. The test ran on my PC (Git for Windows 2.50.1, Windows 11, 2026-12-12). Each name got a throwaway repo, holding a commit built with Git's plumbing so it could carry any name, then `git reset --hard` wrote it to disk.
+
+- Git refuses ("invalid path") CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ and CONOUT$: in any case, with any extension, with spaces before the extension, and as a folder at any depth.
+- Windows refuses ("cannot create directory") a folder named COM¹, COM², COM³, LPT¹, LPT² or LPT³ at the top of the repo. Git creates that folder by its bare name, which Windows reads as a device. Below the top, and in a file name (`com¹.md`), they work.
+- COM0 works, as a file and as a folder, and so do `console.md`, `com10.md`, `lpt0x.md`, `conin.md` and `conin$x.md`.
 
 ## Alternatives considered
 
@@ -35,4 +41,4 @@ The tools that read and write follow the same rule (PR 2, spec §3). `read_note`
 
 ## Revisit when
 
-A real note gets hidden, a file that isn't a note shows up in the list or in search, or the notes stop being checked out on Windows.
+A real note gets hidden, a file that isn't a note shows up in the list or in search, the notes stop being checked out on Windows, or a new Git for Windows refuses other names (test them again the same way).
