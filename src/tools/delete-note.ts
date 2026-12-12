@@ -20,7 +20,8 @@ export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
 		},
 		async ({ path }) => {
 			// Only the read rules: a delete creates no name, and deleting is how to get rid of a note whose
-			// name breaks the write rules (spec §3). What guards a delete is the approval the app asks for.
+			// name breaks the write rules (spec §3). What guards a delete is my approval in the app, which
+			// knows to ask because the tool is marked destructive.
 			const problem = readProblem(path);
 			if (problem) {
 				return toolError(`Can't delete "${path}": ${problem}.`);
