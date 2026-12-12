@@ -140,8 +140,8 @@ describe("the write rules", () => {
 	});
 
 	// The model reads the rules in the error and fixes the name on its own, without asking me. A note
-	// that already has such a name has no other name to choose: it can only be read through MCP.
-	it("say what Windows refuses, ask for another name to create a note, and say an existing one is read-only", () => {
+	// that already has such a name has no other name to choose: it can only be read or deleted.
+	it("say what Windows refuses, ask for another name to create a note, and say an existing one can only be read or deleted", () => {
 		const problem = writeProblem("estudos/Por que Workers?.md");
 
 		expect(problem).toContain('< > : " | ? *');
@@ -150,6 +150,6 @@ describe("the write rules", () => {
 		expect(problem).toContain("A folder at the top of the notes can't be COM¹, COM², COM³, LPT¹, LPT² or LPT³");
 		expect(problem).toContain("in any case and with any extension");
 		expect(problem).toContain("To create a note, choose another name on your own");
-		expect(problem).toContain("A note that already has such a name can be read, but not changed through MCP");
+		expect(problem).toContain("A note that already has such a name can be read or deleted, but not changed, through MCP");
 	});
 });

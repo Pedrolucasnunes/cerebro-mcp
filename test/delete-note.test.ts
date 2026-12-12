@@ -40,9 +40,9 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.commits.map((commit) => commit.message)).toEqual([`delete_note: ${PATH}`]);
 	});
 
-	// Not "?": the write rules refuse it, because Windows can't create it (spec §3).
-	it("deletes a note with #, %, a space and accents in its name, each segment encoded", async () => {
-		const path = "ideias/e agora #1 a 100% de ação.md";
+	// "?" too: delete_note follows the read rules, so it deletes names Windows refuses (spec §3).
+	it("deletes a note with ?, #, %, a space and accents in its name, each segment encoded", async () => {
+		const path = "ideias/e agora? #1 a 100% de ação.md";
 		github.addFile(path, "# Nome difícil\n");
 
 		await deleteNote(path);
@@ -50,7 +50,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.file(path)).toBeUndefined();
 		const request = github.requests.find((sent) => sent.method === "DELETE");
 		expect(new URL(request?.url ?? "").pathname).toBe(
-			"/repos/test-owner/test-notes/contents/ideias/e%20agora%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
+			"/repos/test-owner/test-notes/contents/ideias/e%20agora%3F%20%231%20a%20100%25%20de%20a%C3%A7%C3%A3o.md",
 		);
 	});
 
@@ -64,11 +64,13 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.requests.filter((request) => request.method === "DELETE")).toHaveLength(0);
 	});
 
+	// The read rules still apply: delete_note reaches only notes.
 	it.each([
 		["Obsidian's trash", ".trash/ideia-velha.md"],
-		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
-		["a name Windows refuses", "ideias/e agora?.md"],
-	])("refuses to delete a path with %s, without calling GitHub", async (_case, path) => {
+		["a file that isn't Markdown", "imagens/diagrama.png"],
+		["a path with a leading slash", "/ideias/velha.md"],
+		["a path with an empty folder name", "ideias//velha.md"],
+	])("refuses to delete %s, without calling GitHub", async (_case, path) => {
 		github.addFile(path, "# Fica\n");
 
 		const result = await deleteNote(path);
@@ -78,15 +80,21 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		expect(github.file(path)).toBe("# Fica\n");
 	});
 
-	// Made outside MCP, say on GitHub: there's no other name to choose, so the error says it's read-only.
-	it("says a note with a name Windows refuses can be read, but not deleted through MCP", async () => {
-		github.addFile("ideias/e agora?.md", "# E agora?\n");
+	// A delete creates no name, so the write rules don't apply: deleting is how to get rid of a note
+	// whose name breaks them, made outside MCP (spec §3). The app still asks before it deletes.
+	it.each([
+		["a name Windows refuses", "ideias/e agora?.md"],
+		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
+		["a backslash", "notas\\windows.md"],
+		["a control character", "notas/sino\u0007.md"],
+	])("deletes a note with %s, which only the write rules refuse", async (_case, path) => {
+		github.addFile(path, "# Velha\n");
 
-		const result = await deleteNote("ideias/e agora?.md");
+		const result = await deleteNote(path);
 
-		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain("can be read, but not changed through MCP");
-		expect(github.file("ideias/e agora?.md")).toBe("# E agora?\n");
+		expect(result.isError).toBeFalsy();
+		expect(toolText(result)).toBe(`Deleted: ${path}`);
+		expect(github.file(path)).toBeUndefined();
 	});
 
 	it("deletes nothing when the note changed at the same moment (409), and says to read it again", async () => {

@@ -173,7 +173,7 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		const result = await editNote("ideias/e agora?.md", "E agora", "E depois");
 
 		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain("can be read, but not changed through MCP");
+		expect(toolText(result)).toContain("can be read or deleted, but not changed, through MCP");
 		expect(github.file("ideias/e agora?.md")).toBe("# E agora?\n");
 	});
 
