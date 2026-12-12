@@ -87,6 +87,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		["more than 200 characters", `estudos/${"a".repeat(190)}.md`],
 		["a backslash", "notas\\windows.md"],
 		["a control character", "notas/sino\u0007.md"],
+		["a COM¹ folder", "com¹/nota.md"],
 	])("deletes a note with %s, which only the write rules refuse", async (_case, path) => {
 		github.addFile(path, "# Velha\n");
 

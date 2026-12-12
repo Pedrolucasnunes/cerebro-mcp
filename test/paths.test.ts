@@ -16,6 +16,8 @@ describe("the read rules", () => {
 		["a control character", "notas/sino\u0007.md"],
 		["a colon, which Windows refuses", "reunioes/Reunião: plano.md"],
 		["a name Windows reserves", "projetos/con.md"],
+		["a COM¹ folder, which writes refuse", "com¹/nota.md"],
+		["a git~1 folder, which writes refuse", "git~1/nota.md"],
 	])("accept %s", (_case, path) => {
 		expect(readProblem(path)).toBeUndefined();
 	});
@@ -51,8 +53,11 @@ describe("the write rules", () => {
 		["COM², in uppercase", "projetos/COM².md"],
 		["LPT³ at the top", "lpt³.md"],
 		["a superscript name with another extension", "ideias/com¹.old.md"],
-		["a superscript folder below the top", "ideias/com¹/nota.md"],
-		["an LPT³ folder deeper down", "a/b/LPT³/nota.md"],
+		["a folder that only starts with a superscript name", "com¹.old/nota.md"],
+		["a folder that only ends with a superscript name", "xcom¹/nota.md"],
+		["a folder with another superscript digit", "com⁴/nota.md"],
+		["git~1 in a file name", "ideias/git~1.md"],
+		["a folder that only looks like git~1", "git~2/nota.md"],
 		["CONIN without its $", "projetos/conin.md"],
 		["CONOUT without its $", "projetos/conout.md"],
 		["LPT10", "projetos/lpt10.md"],
@@ -108,6 +113,7 @@ describe("the write rules", () => {
 		["LPT1", "lpt1.md"],
 		["LPT9", "LPT9.md"],
 		["a reserved folder", "con/nota.md"],
+		["a reserved folder below the top", "ideias/con/nota.md"],
 		["a reserved name, then a space", "con .md"],
 		["a reserved name, then two spaces", "com1  .md"],
 		["LPT0", "lpt0.md"],
@@ -125,16 +131,23 @@ describe("the write rules", () => {
 		["CONOUT$, with another extension", "conout$.old.md"],
 		["CONOUT$, then a space", "conout$ .md"],
 		["a CONOUT$ folder", "conout$/nota.md"],
-		// Windows itself refuses these, not Git: Git creates a folder at the top by its bare name, and
-		// Windows reads a bare COM¹ as a device. One level down they work, so they pass above.
-		["a COM¹ folder at the top", "com¹/nota.md"],
-		["a COM² folder at the top", "com²/nota.md"],
-		["a COM³ folder at the top", "com³/nota.md"],
-		["an LPT¹ folder at the top", "lpt¹/nota.md"],
-		["an LPT² folder at the top", "lpt²/nota.md"],
-		["an LPT³ folder at the top", "lpt³/nota.md"],
-		["a COM¹ folder at the top, in uppercase", "COM¹/nota.md"],
-		["an Lpt² folder at the top, in mixed case", "Lpt²/nota.md"],
+		// Windows itself refused these folders, only at the top of the repo. The rule refuses them at
+		// any level on purpose: simpler to explain, and it costs nothing (ADR 009).
+		["a COM¹ folder", "com¹/nota.md"],
+		["a COM² folder", "com²/nota.md"],
+		["a COM³ folder", "com³/nota.md"],
+		["an LPT¹ folder", "lpt¹/nota.md"],
+		["an LPT² folder", "lpt²/nota.md"],
+		["an LPT³ folder", "lpt³/nota.md"],
+		["a COM¹ folder, in uppercase", "COM¹/nota.md"],
+		["an Lpt² folder, in mixed case", "Lpt²/nota.md"],
+		["a COM¹ folder below the top", "ideias/com¹/nota.md"],
+		["an LPT³ folder deeper down", "a/b/LPT³/nota.md"],
+		["a COM² folder in the middle", "ideias/com²/x/nota.md"],
+		// Git refuses git~1, the short name Windows gives to `.git`, as a folder at any level.
+		["a git~1 folder", "git~1/nota.md"],
+		["a GIT~1 folder, in uppercase", "GIT~1/nota.md"],
+		["a git~1 folder below the top", "ideias/git~1/nota.md"],
 	])("refuse %s, which Windows can't create", (_case, path) => {
 		expect(writeProblem(path)).toContain("Windows");
 	});
@@ -147,7 +160,7 @@ describe("the write rules", () => {
 		expect(problem).toContain('< > : " | ? *');
 		expect(problem).toContain("end in a space or a dot");
 		expect(problem).toContain("CON, PRN, AUX, NUL, COM1 to COM9, LPT0 to LPT9, CONIN$ or CONOUT$");
-		expect(problem).toContain("A folder at the top of the notes can't be COM¹, COM², COM³, LPT¹, LPT² or LPT³");
+		expect(problem).toContain("A folder can't be COM¹, COM², COM³, LPT¹, LPT², LPT³ or GIT~1");
 		expect(problem).toContain("in any case and with any extension");
 		expect(problem).toContain("To create a note, choose another name on your own");
 		expect(problem).toContain("A note that already has such a name can be read or deleted, but not changed, through MCP");
