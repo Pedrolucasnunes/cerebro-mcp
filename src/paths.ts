@@ -85,8 +85,9 @@ export function writeProblem(path: string): string | undefined {
 }
 
 /**
- * True when Git for Windows can't create this folder or file name. The notes are checked out on
- * Windows too, and a `git pull` there stops at the first such name.
+ * True when Git for Windows can't create this folder or file name, or when it's a folder name the
+ * rule refuses on purpose (`WINDOWS_FOLDERS`). The notes are checked out on Windows too, and a
+ * `git pull` there fails at a name Git or Windows can't create.
  */
 function windowsRefuses(name: string): boolean {
 	return (

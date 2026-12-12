@@ -58,6 +58,7 @@ describe("the write rules", () => {
 		["a folder with another superscript digit", "com⁴/nota.md"],
 		["git~1 in a file name", "ideias/git~1.md"],
 		["a folder that only looks like git~1", "git~2/nota.md"],
+		["a folder that only ends with git~1", "xgit~1/nota.md"],
 		["CONIN without its $", "projetos/conin.md"],
 		["CONOUT without its $", "projetos/conout.md"],
 		["LPT10", "projetos/lpt10.md"],
@@ -148,7 +149,7 @@ describe("the write rules", () => {
 		["a git~1 folder", "git~1/nota.md"],
 		["a GIT~1 folder, in uppercase", "GIT~1/nota.md"],
 		["a git~1 folder below the top", "ideias/git~1/nota.md"],
-	])("refuse %s, which Windows can't create", (_case, path) => {
+	])("refuse %s, under the Windows rule", (_case, path) => {
 		expect(writeProblem(path)).toContain("Windows");
 	});
 
