@@ -23,3 +23,19 @@ export function isSameSecret(sent: string, secret: string): boolean {
 		? crypto.subtle.timingSafeEqual(sentBytes, secretBytes)
 		: !crypto.subtle.timingSafeEqual(sentBytes, sentBytes);
 }
+
+/**
+ * Whether `header`, the `X-Hub-Signature-256` of a webhook delivery, is GitHub's signature of `body`
+ * with `secret`. As GitHub's docs describe it ("Validating webhook deliveries"), the signature is
+ * "sha256=" followed by the HMAC-SHA256 of the raw body, keyed with the webhook's secret, in hex. Only
+ * someone who knows the secret can make it, so only GitHub can trigger indexing (spec §7). The header
+ * is compared in constant time, like every secret here. Without a header (null), nothing is valid.
+ */
+export async function hasValidSignature(body: BufferSource, header: string | null, secret: string): Promise<boolean> {
+	if (header === null) {
+		return false;
+	}
+	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, body));
+	return isSameSecret(header, `sha256=${digest.toHex()}`);
+}
