@@ -34,7 +34,7 @@ describe.each(ERAS)("edit_note, for a %s client", (era) => {
 		const result = await editNote(PATH, "Usar Cloudflare.", "Usar Cloudflare Workers.");
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe(`Edited: ${PATH}`);
+		expect(toolText(result)).toBe(`Edited: ${PATH}. Search catches up within a couple of minutes.`);
 		expect(github.file(PATH)).toBe("# Plano\n\nUsar Cloudflare Workers.\n\nMedir tudo.\n");
 		expect(github.commits.map((commit) => commit.message)).toEqual([`edit_note: ${PATH}`]);
 	});

@@ -1,9 +1,11 @@
 import { Client, StreamableHTTPClientTransport, type CallToolResult } from "@modelcontextprotocol/client";
-import { createExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import type { Env } from "../../src/env";
 import worker from "../../src/index";
+import type { FakeAi } from "./fake-ai";
 import { FakeGitHub } from "./fake-github";
+import type { FakeVectorize } from "./fake-vectorize";
 
 /** The env from vitest.config.ts, typed with the secrets the Worker expects. */
 export const testEnv = env as Env;
@@ -12,6 +14,10 @@ export const testEnv = env as Env;
 export const TEST_MCP_TOKEN = required(testEnv.MCP_TOKEN, "MCP_TOKEN");
 /** The test GitHub token from vitest.config.ts. */
 export const TEST_GITHUB_TOKEN = required(testEnv.GITHUB_TOKEN, "GITHUB_TOKEN");
+/** The test webhook secret from vitest.config.ts. */
+export const TEST_WEBHOOK_SECRET = required(testEnv.WEBHOOK_SECRET, "WEBHOOK_SECRET");
+/** The test admin token from vitest.config.ts. */
+export const TEST_ADMIN_SECRET = required(testEnv.ADMIN_SECRET, "ADMIN_SECRET");
 
 /** Where the tests pretend the Worker runs. Any host works: requests never leave the process. */
 const ORIGIN = "https://cerebro.test";
@@ -29,12 +35,37 @@ export function fakeNotesRepo(): FakeGitHub {
  * that env instead of the one from vitest.config.ts (to test a missing secret, say).
  */
 export function fetchWorker(pathOrUrl: string, init?: RequestInit, envOverride?: Env): Promise<Response> {
-	// The cast stands in for the edge: in tests nothing fills in `request.cf`, and the Worker never reads it.
-	const request = new Request(new URL(pathOrUrl, ORIGIN), init) as IncomingRequest;
+	const request = incoming(pathOrUrl, init);
 	if (envOverride) {
 		return worker.fetch(request, envOverride, createExecutionContext());
 	}
 	return exports.default.fetch(request);
+}
+
+/**
+ * Sends a request to the Worker's fetch handler with `env`, like `fetchWorker`, and gives its answer
+ * together with `background`: a promise that settles once the work the Worker left running after
+ * answering (`ctx.waitUntil`) is done. A test awaits it to see what that work did.
+ */
+export async function fetchWorkerWithBackground(pathOrUrl: string, init: RequestInit, env: Env): Promise<{ response: Response; background: Promise<void> }> {
+	const ctx = createExecutionContext();
+	const response = await worker.fetch(incoming(pathOrUrl, init), env, ctx);
+	return { response, background: waitOnExecutionContext(ctx) };
+}
+
+/**
+ * The env from vitest.config.ts with fakes for the Workers AI and Vectorize bindings, which have no
+ * local copy. The casts stand in for the bindings' types: the fakes have only the methods the Worker
+ * calls. `overrides` changes other values, to test a missing secret, say.
+ */
+export function envWithIndex(ai: FakeAi, vectorize: FakeVectorize, overrides: Partial<Env> = {}): Env {
+	return { ...testEnv, AI: ai as unknown as Ai, VECTORS: vectorize as unknown as VectorizeIndex, ...overrides };
+}
+
+/** A request to the Worker at `pathOrUrl`, as its fetch handler types one. */
+function incoming(pathOrUrl: string, init?: RequestInit): IncomingRequest {
+	// The cast stands in for the edge: in tests nothing fills in `request.cf`, and the Worker never reads it.
+	return new Request(new URL(pathOrUrl, ORIGIN), init) as IncomingRequest;
 }
 
 /**

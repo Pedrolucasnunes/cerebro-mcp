@@ -54,7 +54,7 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 		const result = await recordDecision();
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe(`Recorded in ${LOG_PATH}`);
+		expect(toolText(result)).toBe(`Recorded in ${LOG_PATH}. Search catches up within a couple of minutes.`);
 		expect(github.file(LOG_PATH)).toBe(`# Decisões: AprovaOAB MCP\n\n${OUR_ENTRY}`);
 		expect(github.commits.map((commit) => commit.message)).toEqual([`record_decision: ${LOG_PATH}`]);
 	});
@@ -90,7 +90,7 @@ describe.each(ERAS)("record_decision, for a %s client", (era) => {
 	it("keeps the log in decisoes/ whatever the project's name, even one shaped like a path", async () => {
 		const result = await recordDecision({ project: "../.github/workflows" });
 
-		expect(toolText(result)).toBe("Recorded in decisoes/github-workflows.md");
+		expect(toolText(result)).toBe("Recorded in decisoes/github-workflows.md. Search catches up within a couple of minutes.");
 	});
 
 	// GitHub sends no text for a file over 1 MB: appending to "nothing" would replace the whole log.

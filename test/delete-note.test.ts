@@ -34,7 +34,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		const result = await deleteNote(PATH);
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe(`Deleted: ${PATH}`);
+		expect(toolText(result)).toBe(`Deleted: ${PATH}. Search catches up within a couple of minutes.`);
 		expect(github.file(PATH)).toBeUndefined();
 		expect(github.file("ideias/2026-11-21-nova.md")).toBe("# Nova\n");
 		expect(github.commits.map((commit) => commit.message)).toEqual([`delete_note: ${PATH}`]);
@@ -94,7 +94,7 @@ describe.each(ERAS)("delete_note, for a %s client", (era) => {
 		const result = await deleteNote(path);
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe(`Deleted: ${path}`);
+		expect(toolText(result)).toBe(`Deleted: ${path}. Search catches up within a couple of minutes.`);
 		expect(github.file(path)).toBeUndefined();
 	});
 
