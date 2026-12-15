@@ -69,9 +69,12 @@ const SECRETS = [
 // Wrangler from this repo's node_modules, run by this same Node, with no shell in between:
 // that is what makes the script behave the same on Windows and on Linux.
 const wranglerBin = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
+// Wrangler looks for wrangler.jsonc (the account, the Worker's name) in the folder it runs in, so it
+// runs in this repo's, from wherever the script was started.
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 function wrangler(...args) {
-	return spawnSync(process.execPath, [wranglerBin, ...args], { encoding: "utf8" });
+	return spawnSync(process.execPath, [wranglerBin, ...args], { encoding: "utf8", cwd: repoRoot });
 }
 
 /** What a failed wrangler run said, to show it as is. */

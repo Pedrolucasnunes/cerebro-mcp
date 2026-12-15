@@ -68,8 +68,8 @@ async function main(address) {
 	// 4. The total, and what's left to look at.
 	console.log(`Done: ${indexed} notes indexed. Search catches up within a couple of minutes.`);
 	if (failed.length > 0) {
-		console.log("These failed and stay as they were in search. Workers > cerebro-mcp > Logs shows why");
-		console.log("(index_failed), and running this again retries them:");
+		console.log("These failed and stay as they were in search. The Worker's logs, in the Cloudflare dashboard,");
+		console.log("show why (index_failed), and running this again retries them:");
 		for (const path of failed) {
 			console.log(`  ${path}`);
 		}
