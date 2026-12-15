@@ -15,6 +15,8 @@ export default defineConfig({
 				bindings: {
 					MCP_TOKEN: "0123456789abcdef0123456789abcdef0123456789abcdef",
 					GITHUB_TOKEN: "github-token-for-tests",
+					WEBHOOK_SECRET: "webhook-secret-for-tests",
+					ADMIN_SECRET: "fedcba9876543210fedcba9876543210fedcba9876543210",
 					NOTES_REPO: "test-owner/test-notes",
 					NOTES_BRANCH: "test-branch",
 					// Not São Paulo, so a hard-coded zone fails the tests too. Tokyo is UTC+9 all year.

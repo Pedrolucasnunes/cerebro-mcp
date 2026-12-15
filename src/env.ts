@@ -6,11 +6,15 @@
  * Worker is deployed before the secrets are set with `wrangler secret put`, and until then they are
  * undefined. `Omit` drops any copy `wrangler types` made from .dev.vars, which would say "always set".
  */
-export type Env = Omit<Cloudflare.Env, "MCP_TOKEN" | "GITHUB_TOKEN"> & {
+export type Env = Omit<Cloudflare.Env, "MCP_TOKEN" | "GITHUB_TOKEN" | "WEBHOOK_SECRET" | "ADMIN_SECRET"> & {
 	/** The 48-hex-character token clients send to /mcp as `Authorization: Bearer <MCP_TOKEN>`. */
 	MCP_TOKEN?: string;
 	/** A fine-grained GitHub token for NOTES_REPO only, with Contents access. */
 	GITHUB_TOKEN?: string;
+	/** The secret GitHub signs each webhook delivery with; the same value goes in the webhook's settings (spec §5.2). */
+	WEBHOOK_SECRET?: string;
+	/** The token for /admin/reindex, sent as `Authorization: Bearer <ADMIN_SECRET>` (spec §5.3). */
+	ADMIN_SECRET?: string;
 };
 
 /**

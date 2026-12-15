@@ -33,5 +33,21 @@
 		"NOTES_BRANCH": "main",
 		// The time zone of the dates in idea paths and decision headings (spec §3).
 		"TIMEZONE": "America/Sao_Paulo"
-	}
+	},
+	// Workers AI, for the embeddings (spec §1, ADR 003). It needs no API key: the binding is the access.
+	// It has no local copy, so it always runs on Cloudflare, even under `wrangler dev`; "remote": true
+	// only says so, which also stops Wrangler warning about it. The tests use a fake one.
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	// The search index (spec §4.2). It must exist before the deploy: `node scripts/setup.mjs` creates it.
+	// Vectorize has no local copy, and without "remote": true `wrangler dev` doesn't connect to it, so
+	// nothing run locally writes to the real index. The tests use a fake one.
+	"vectorize": [
+		{
+			"binding": "VECTORS",
+			"index_name": "cerebro"
+		}
+	]
 }
