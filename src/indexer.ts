@@ -65,7 +65,8 @@ async function trySyncNote(target: IndexTarget, path: string): Promise<boolean> 
 		return true;
 	} catch (error) {
 		// Every step that can fail runs through `step`, so this is an IndexError. Anything else is a
-		// bug in this code, and it's thrown on, to be seen.
+		// bug in this code, not a failure to index, so it isn't logged as one: it's thrown on, and
+		// fails the test that hits it.
 		if (!(error instanceof IndexError)) {
 			throw error;
 		}
