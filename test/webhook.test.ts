@@ -76,7 +76,7 @@ describe("POST /github-webhook", () => {
 
 	describe("who gets in", () => {
 		// Before `wrangler secret put WEBHOOK_SECRET`, the route must look like it doesn't exist, as /mcp
-		// does without MCP_TOKEN. With an empty secret anyone could sign, so empty counts as unset.
+		// does without MCP_TOKEN. An empty secret counts as unset: it's no secret at all.
 		it.each([
 			["unset", undefined],
 			["empty", ""],
@@ -84,13 +84,19 @@ describe("POST /github-webhook", () => {
 			github.addFile(LOG_PATH, LOG_TEXT);
 			const withoutSecret = envWithIndex(ai, vectorize, { WEBHOOK_SECRET: secret });
 			const unknown = await fetchWorker("/no-such-route", { method: "POST" });
+			const unknownHeaders = [...unknown.headers];
+			// A response's body can be read only once, so it's read here, before the loop.
+			const unknownText = await unknown.text();
+			const signed = await delivery("push", pushPayload([{ modified: [LOG_PATH] }]));
+			const unsigned = await delivery("push", pushPayload([{ modified: [LOG_PATH] }]));
+			unsigned.headers.delete("X-Hub-Signature-256");
 
-			for (const signingSecret of [TEST_WEBHOOK_SECRET, ""]) {
-				const response = await deliver(await delivery("push", pushPayload([{ modified: [LOG_PATH] }]), { secret: signingSecret }), withoutSecret);
+			for (const [name, request] of [["signed", signed], ["unsigned", unsigned]] as const) {
+				const response = await deliver(request, withoutSecret);
 
-				expect(response.status, signingSecret).toBe(404);
-				expect([...response.headers]).toEqual([...unknown.headers]);
-				expect(await response.text()).toBe(await unknown.text());
+				expect(response.status, name).toBe(404);
+				expect([...response.headers]).toEqual(unknownHeaders);
+				expect(await response.text()).toBe(unknownText);
 			}
 			expectNothingIndexed();
 		});

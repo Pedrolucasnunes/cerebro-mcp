@@ -23,10 +23,14 @@ describe("POST /admin/reindex", () => {
 		vi.restoreAllMocks();
 	});
 
-	/** Calls the reindex the way scripts/reindex.mjs does, and waits for anything it left running. */
-	async function reindex(query = "", authorization: string | undefined = `Bearer ${TEST_ADMIN_SECRET}`, options: { method?: string; env?: Env } = {}): Promise<Response> {
+	/**
+	 * Calls the reindex the way scripts/reindex.mjs does, and waits for anything it left running.
+	 * `authorization` is the Authorization header; null sends none. (Not undefined: passing undefined
+	 * would get the default, the right token.)
+	 */
+	async function reindex(query = "", authorization: string | null = `Bearer ${TEST_ADMIN_SECRET}`, options: { method?: string; env?: Env } = {}): Promise<Response> {
 		const headers = new Headers();
-		if (authorization !== undefined) {
+		if (authorization !== null) {
 			headers.set("Authorization", authorization);
 		}
 		const { response, background } = await fetchWorkerWithBackground(`/admin/reindex${query}`, { method: options.method ?? "POST", headers }, options.env ?? env);
@@ -52,7 +56,7 @@ describe("POST /admin/reindex", () => {
 		// The reindex reads every note and writes the index, so without the right token it must look
 		// like a route that doesn't exist (NFR1), like /mcp. Each secret opens only its own route.
 		it.each([
-			["no Authorization header", undefined],
+			["no Authorization header", null],
 			["a wrong token of the same length", `Bearer ${"f".repeat(48)}`],
 			["a token of another length", "Bearer 0123456789abcdef"],
 			["the token without the Bearer scheme", TEST_ADMIN_SECRET],
@@ -91,7 +95,7 @@ describe("POST /admin/reindex", () => {
 			const withoutSecret = envWithIndex(ai, vectorize, { ADMIN_SECRET: secret });
 
 			// "Bearer" alone covers "Bearer " too: the platform trims a header value's trailing spaces.
-			for (const authorization of [undefined, "Bearer", "Bearer undefined", `Bearer ${TEST_ADMIN_SECRET}`]) {
+			for (const authorization of [null, "Bearer", "Bearer undefined", `Bearer ${TEST_ADMIN_SECRET}`]) {
 				const response = await reindex("", authorization, { env: withoutSecret });
 				expect(response.status, String(authorization)).toBe(404);
 			}
