@@ -12,3 +12,16 @@ export type Env = Omit<Cloudflare.Env, "MCP_TOKEN" | "GITHUB_TOKEN"> & {
 	/** A fine-grained GitHub token for NOTES_REPO only, with Contents access. */
 	GITHUB_TOKEN?: string;
 };
+
+/**
+ * The env the tools get: everything in `Env` but MCP_TOKEN, which only the check at the door needs
+ * (ADR 010). With this type, a tool that mentions `env.MCP_TOKEN` doesn't even compile.
+ */
+export type ToolEnv = Omit<Env, "MCP_TOKEN">;
+
+/** `env` without MCP_TOKEN, for the tools. The key is gone, not just set to undefined. */
+export function toolEnv(env: Env): ToolEnv {
+	// The rest pattern copies every key except the one named before it.
+	const { MCP_TOKEN: _onlyForTheDoor, ...forTools } = env;
+	return forTools;
+}

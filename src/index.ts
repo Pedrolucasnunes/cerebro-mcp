@@ -1,5 +1,5 @@
 import { createMcpHandler } from "agents/mcp/server";
-import type { Env } from "./env";
+import { type Env, toolEnv } from "./env";
 import { bearerToken, isSameSecret } from "./secrets";
 import { createServer } from "./server";
 
@@ -21,10 +21,12 @@ export default {
 		// needs the token, so the request handed on doesn't carry it.
 		const headers = new Headers(request.headers);
 		headers.delete("Authorization");
+		// For the same reason, the tools get env without MCP_TOKEN: only the check above needs it (ADR 010).
+		const forTools = toolEnv(env);
 		// A handler per request, so the tools get this request's env (the secrets and the vars).
 		// `route` is the handler's default, set here so its own path check uses the same constant as ours.
-		const handler = createMcpHandler(() => createServer(env), { route: MCP_PATH });
-		return handler(new Request(request, { headers }), env, ctx);
+		const handler = createMcpHandler(() => createServer(forTools), { route: MCP_PATH });
+		return handler(new Request(request, { headers }), forTools, ctx);
 	},
 } satisfies ExportedHandler<Env>;
 
