@@ -22,7 +22,7 @@ Run the server as a Cloudflare Worker on the Workers Free plan. Workers AI makes
 ## Consequences
 
 - Embeddings and vectors need no extra API keys, and one file describes the whole deployment.
-- The Free plan's limits apply, the main one being about 50 outside calls per request. That is why a push indexes at most 20 notes (spec §5.2).
+- The Free plan's limits apply. The main one is 50 subrequests per request, and calls to Cloudflare's own services, like Workers AI and Vectorize, count too. That is why a push, or a page of the reindex, indexes at most 10 notes (spec §5.2). Another is 10 ms of CPU per request.
 - The runtime is workerd, not Node.js. Node.js APIs come only through the `nodejs_compat` flag, which the `agents` MCP handler needs.
 - Tests run inside workerd too (`@cloudflare/vitest-plugin`), so they exercise the same runtime as production.
 
