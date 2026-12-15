@@ -66,13 +66,81 @@ describe("chunkNote", () => {
 		expect(chunkNote("estudos/x.md", `## Comandos\n\n${block}\n`).chunks).toEqual([{ heading: "Comandos", text: block }]);
 	});
 
+	// A ``` fence can't have another ` on its line (CommonMark), so ```x``` is inline code. Taken for a
+	// code block, it would hide every heading after it.
+	it("doesn't take inline code at the start of a line for a code block", () => {
+		expect(chunkNote("estudos/x.md", "## A\n\n```x``` é código\n\n## B\n\nTexto B.\n").chunks).toEqual([
+			{ heading: "A", text: "```x``` é código" },
+			{ heading: "B", text: "Texto B." },
+		]);
+	});
+
+	// As in CommonMark, a code block that nothing closes runs to the end of the note.
+	it("treats the rest of the note as code when a code block is never closed", () => {
+		const rest = "```\n# não é título\n\n## Nem este\n\nTexto.";
+
+		expect(chunkNote("estudos/x.md", `## A\n\n${rest}\n`).chunks).toEqual([{ heading: "A", text: rest }]);
+	});
+
+	// ``` doesn't close a block opened with ````, and ~~~~ doesn't close one opened with ```.
+	it("closes a code block only with the same character, at least as many times", () => {
+		const block = "````\n```\n# código\n~~~~\n````";
+
+		expect(chunkNote("estudos/x.md", `## A\n\n${block}\n\n## B\n\nTexto.\n`).chunks).toEqual([
+			{ heading: "A", text: block },
+			{ heading: "B", text: "Texto." },
+		]);
+	});
+
+	// Up to 3 spaces before the #s still make a heading; with 4, the line is code (CommonMark).
+	it("splits at a heading indented up to 3 spaces, but not at one indented 4", () => {
+		expect(chunkNote("projetos/x.md", "   ## Três\n\nA.\n\n    ## Quatro\n\nB.\n").chunks).toEqual([
+			{ heading: "Três", text: "A.\n\n    ## Quatro\n\nB." },
+		]);
+	});
+
+	it("doesn't split at a Setext heading, a line underlined with === or ---", () => {
+		const text = "Título\n===\n\nSubtítulo\n---\n\nTexto.";
+
+		expect(chunkNote("projetos/x.md", `## A\n\n${text}\n`).chunks).toEqual([{ heading: "A", text }]);
+	});
+
 	it("drops a heading's closing #s", () => {
 		expect(chunkNote("projetos/x.md", "## Seção ##\n\nTexto.\n").chunks).toEqual([{ heading: "Seção", text: "Texto." }]);
+	});
+
+	// A heading with no text (a # or ## alone) still starts a section, but there's no title to take
+	// from it (spec §4.3).
+	it("starts a section at a heading with no text, and doesn't take it for the title", () => {
+		expect(chunkNote("projetos/x.md", "#\n\nA.\n\n# Título\n\n##\n\nB.\n")).toEqual({
+			title: "Título",
+			chunks: [
+				{ heading: "", text: "A." },
+				{ heading: "", text: "B." },
+			],
+			tooLong: false,
+		});
+	});
+
+	// Only \n (or \r\n) ends a line, so a line separator (U+2028) is a character of the heading like
+	// any other.
+	it("keeps a heading that contains a line separator (U+2028)", () => {
+		expect(chunkNote("projetos/x.md", "## A\u2028B\n\nTexto.\n").chunks).toEqual([{ heading: "A\u2028B", text: "Texto." }]);
 	});
 
 	// Notes are also edited on Windows, where a line can end in \r\n.
 	it("reads Windows line endings", () => {
 		expect(chunkNote("projetos/x.md", "## Seção\r\n\r\nTexto.\r\n").chunks).toEqual([{ heading: "Seção", text: "Texto." }]);
+	});
+
+	// Some Windows editors start a UTF-8 file with a byte-order mark (U+FEFF): an invisible marker of
+	// the encoding, not text, so the line it starts is still the note's heading.
+	it("reads the heading on the first line of a note saved with a byte-order mark", () => {
+		expect(chunkNote("ideias/x.md", "\uFEFF# Título\n\n## Seção\n\nTexto.\n")).toEqual({
+			title: "Título",
+			chunks: [{ heading: "Seção", text: "Texto." }],
+			tooLong: false,
+		});
 	});
 
 	it("splits a section over 1,000 characters at blank lines, into pieces of up to 1,000", () => {

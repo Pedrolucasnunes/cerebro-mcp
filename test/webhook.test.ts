@@ -6,7 +6,7 @@ import { FakeAi, embeddingOf } from "./helpers/fake-ai";
 import type { FakeGitHub } from "./helpers/fake-github";
 import { FakeVectorize } from "./helpers/fake-vectorize";
 import { type Delivery, delivery, pingPayload, pushPayload } from "./helpers/webhook";
-import { TEST_ADMIN_SECRET, TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, TEST_WEBHOOK_SECRET, envWithIndex, fakeNotesRepo, fetchWorker, fetchWorkerWithBackground } from "./helpers/worker";
+import { TEST_ADMIN_SECRET, TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, TEST_WEBHOOK_SECRET, envWithIndex, fakeNotesRepo, fetchWorker, fetchWorkerWithBackground, mcpInitialize } from "./helpers/worker";
 
 /** A decision log as record_decision writes it: a # title with no text of its own, then one ## per decision. */
 const LOG_PATH = "decisoes/aprovaoab-mcp.md";
@@ -144,6 +144,24 @@ describe("POST /github-webhook", () => {
 
 			expect(response.status).toBe(401);
 			expectNothingIndexed();
+		});
+
+		// GitHub signs the bytes it sends. JSON parsed and written back would lose these spaces and line
+		// breaks, and the signature would no longer match: the body is checked before it's parsed.
+		it("checks the signature against the body exactly as GitHub sent it", async () => {
+			github.addFile(LOG_PATH, LOG_TEXT);
+			const indented = JSON.stringify(pushPayload([{ modified: [LOG_PATH] }]), null, 2);
+
+			const response = await deliver(await delivery("push", indented));
+
+			expect(response.status).toBe(202);
+			expect(vectorize.vectorsOf(LOG_PATH)).toHaveLength(2);
+		});
+
+		it("doesn't open /mcp with the webhook secret", async () => {
+			const response = await fetchWorker("/mcp", mcpInitialize(`Bearer ${TEST_WEBHOOK_SECRET}`));
+
+			expect(response.status).toBe(404);
 		});
 
 		// A test can't measure timing reliably, so this checks that the signature goes through the
