@@ -20,7 +20,7 @@ export interface Chunk {
 
 /** A note cut into chunks. */
 export interface ChunkedNote {
-	/** The text of the note's first # heading, or else its file name without .md. */
+	/** The text of the note's first # heading that has any, or else its file name without .md. */
 	title: string;
 	/** At most MAX_CHUNKS, in the order they come in the note. */
 	chunks: Chunk[];
@@ -31,11 +31,21 @@ export interface ChunkedNote {
 /**
  * A heading of level 1 to 3, as CommonMark defines it: up to 3 spaces, 1 to 3 #s, then a space or the
  * end of the line. So "#projeto" (an Obsidian tag) and "#### Detalhe" (level 4) aren't headings here.
+ * The rest of the line, after that space, is the heading's text, which headingText trims; the `s` flag
+ * lets `.` take any character, a line separator (U+2028) too.
+ *
+ * Only one part of the pattern can take spaces, and that keeps it fast. When three parts could, a line
+ * of "#" and 800 spaces made the regex try every way of sharing the spaces out among them: a quarter of
+ * a second, where a request gets 10 ms of CPU.
  */
-const HEADING = /^ {0,3}(#{1,3})(?:[ \t]+(.*?))?[ \t]*$/;
+const HEADING = /^ {0,3}(#{1,3})(?:[ \t](.*))?$/s;
 
-/** The line that opens a code block: up to 3 spaces, then 3 or more ` or 3 or more ~. */
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+/**
+ * The line that opens a code block: up to 3 spaces, then 3 or more ` or 3 or more ~. After a run of `,
+ * no other ` may follow on the line (CommonMark), so "```x``` é código" is inline code, not a block.
+ * `(?=[^`]*$)` checks that: from there to the end of the line, no `.
+ */
+const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 
 /** A section of a note: a heading (none for the text before the first one) and the lines under it. */
 interface Section {
@@ -80,8 +90,13 @@ function splitIntoSections(content: string): Section[] {
 	// While inside a code block, the run of ` or ~ that opened it. Nothing in there is a heading.
 	let fence: string | undefined;
 
+	// Some Windows editors start a UTF-8 file with a byte-order mark (U+FEFF), an invisible marker of
+	// the encoding. It isn't text, and left in, it would keep the first line from being a heading.
+	// readFile keeps it, so an edit writes it back: only chunking drops it.
+	const text = content.replace(/^\uFEFF/, "");
+
 	// \r?\n: a note saved on Windows can end its lines in \r\n.
-	for (const line of content.split(/\r?\n/)) {
+	for (const line of text.split(/\r?\n/)) {
 		if (fence !== undefined) {
 			if (closesFence(line, fence)) {
 				fence = undefined;
@@ -106,9 +121,21 @@ function closesFence(line: string, fence: string): boolean {
 	return run !== undefined && run[0] === fence[0] && run.length >= fence.length;
 }
 
-/** A heading's text without the optional closing #s: "Seção ##" is "Seção". */
+/**
+ * A heading's text without the optional closing #s: "Seção ##" is "Seção" and "## ##" is empty, but
+ * "C#" stays "C#": closing #s come after a space or tab (CommonMark). A loop rather than a regex,
+ * because a regex that looks for them at the end of the text starts over at every space of a long run.
+ */
 function headingText(raw: string): string {
-	return raw.replace(/(^|[ \t]+)#+[ \t]*$/, "").trim();
+	const text = raw.trim();
+	// Where the #s at the end of the text start; text.length when it doesn't end in #.
+	let hashes = text.length;
+	while (hashes > 0 && text[hashes - 1] === "#") {
+		hashes -= 1;
+	}
+	// They close the heading when they are all of it, or come right after a space or tab.
+	const closing = hashes === 0 || text[hashes - 1] === " " || text[hashes - 1] === "\t";
+	return closing ? text.slice(0, hashes).trim() : text;
 }
 
 /** The file name without .md: "estudos/aws/cloud-practitioner.md" is "cloud-practitioner". */
