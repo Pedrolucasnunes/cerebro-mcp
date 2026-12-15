@@ -30,6 +30,8 @@ export function isSameSecret(sent: string, secret: string): boolean {
  * "sha256=" followed by the HMAC-SHA256 of the raw body, keyed with the webhook's secret, in hex. Only
  * someone who knows the secret can make it, so only GitHub can trigger indexing (spec §7). The header
  * is compared in constant time, like every secret here. Without a header (null), nothing is valid.
+ * `secret` must not be empty: the runtime refuses an empty HMAC key, and the route never gets this far
+ * without WEBHOOK_SECRET.
  */
 export async function hasValidSignature(body: BufferSource, header: string | null, secret: string): Promise<boolean> {
 	if (header === null) {

@@ -16,6 +16,15 @@ export function toolError(message: string) {
 	return { content: [{ type: "text" as const, text: message }], isError: true };
 }
 
+/**
+ * The answer to a write that worked: what it did, then that search catches up. Tools never index: the
+ * push webhook does, seconds after the commit, and Vectorize applies the change within about two
+ * minutes (spec §3, §6). So the model knows a search right now may not show it yet.
+ */
+export function written(message: string) {
+	return text(`${message}. Search catches up within a couple of minutes.`);
+}
+
 /** The answer while GITHUB_TOKEN isn't set, so GitHub never gets an empty token. */
 export const MISSING_GITHUB_TOKEN = "The GITHUB_TOKEN secret isn't set. Set it with `npx wrangler secret put GITHUB_TOKEN`.";
 

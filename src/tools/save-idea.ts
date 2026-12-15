@@ -5,7 +5,7 @@ import type { ToolEnv } from "../env";
 import { GitHubError, createFile } from "../github";
 import { heading } from "../markdown";
 import { slugify } from "../slugs";
-import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, toolError, written } from "./results";
 
 /** How many names save_idea tries for one idea: the first, then -2 to -20 (spec §3). */
 const MAX_NAMES = 20;
@@ -43,7 +43,7 @@ export function registerSaveIdea(server: McpServer, env: ToolEnv): void {
 					// createFile never overwrites: it gives undefined when the name is taken.
 					const commit = await createFile(repo, path, note, `save_idea: ${path}`);
 					if (commit) {
-						return text(`Saved: ${path} (commit ${commit.slice(0, 7)})`);
+						return written(`Saved: ${path} (commit ${commit.slice(0, 7)})`);
 					}
 				}
 			} catch (error) {

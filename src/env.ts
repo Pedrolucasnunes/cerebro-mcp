@@ -18,14 +18,15 @@ export type Env = Omit<Cloudflare.Env, "MCP_TOKEN" | "GITHUB_TOKEN" | "WEBHOOK_S
 };
 
 /**
- * The env the tools get: everything in `Env` but MCP_TOKEN, which only the check at the door needs
- * (ADR 010). With this type, a tool that mentions `env.MCP_TOKEN` doesn't even compile.
+ * The env the tools get: everything in `Env` but the secrets that open a route (MCP_TOKEN,
+ * WEBHOOK_SECRET, ADMIN_SECRET), which only the checks at the door need (ADR 010). With this type, a
+ * tool that mentions one of them doesn't even compile.
  */
-export type ToolEnv = Omit<Env, "MCP_TOKEN">;
+export type ToolEnv = Omit<Env, "MCP_TOKEN" | "WEBHOOK_SECRET" | "ADMIN_SECRET">;
 
-/** `env` without MCP_TOKEN, for the tools. The key is gone, not just set to undefined. */
+/** `env` without the routes' secrets, for the tools. The keys are gone, not just set to undefined. */
 export function toolEnv(env: Env): ToolEnv {
-	// The rest pattern copies every key except the one named before it.
-	const { MCP_TOKEN: _onlyForTheDoor, ...forTools } = env;
+	// The rest pattern copies every key except the ones named before it.
+	const { MCP_TOKEN: _mcpDoor, WEBHOOK_SECRET: _webhookDoor, ADMIN_SECRET: _reindexDoor, ...forTools } = env;
 	return forTools;
 }
