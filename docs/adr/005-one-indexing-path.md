@@ -15,7 +15,7 @@ Only the push webhook indexes. GitHub sends a push event for every push to `main
 
 ## Alternatives considered
 
-- **Index in each tool, and again on the push:** search would catch up a few seconds sooner after a tool's write, but every change through MCP would be indexed twice, by two pieces of code that have to agree, and a tool call would spend its subrequests on Workers AI and Vectorize too.
+- **Index in each tool, and again on the push:** search would catch up a few seconds sooner after a tool's write, but every change through MCP would be indexed twice, by two pieces of code that have to agree, and a tool call would also call Workers AI and Vectorize, whose calls we assume count toward its 50 subrequests (spec §5.2).
 - **Poll the repo on a schedule** (a Cron Trigger): no webhook to set up, but changes wait for the next run, and every run reads GitHub whether anything changed or not.
 - **Index only on demand** (the reindex): simple, but search would be stale until someone remembers to run it.
 
