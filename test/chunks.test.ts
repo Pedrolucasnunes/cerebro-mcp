@@ -192,6 +192,22 @@ describe("chunkNote", () => {
 		expect(chunkNote("estudos/x.md", note).title).toBe("comentário");
 	});
 
+	// The line that closes the front matter has to be exactly --- too, as Obsidian writes it. Any other
+	// line leaves the block open, so it runs on to the next line of --- and takes the text up to it
+	// along (spec §10).
+	it.each([
+		["a space after the dashes", "--- "],
+		["three dots", "..."],
+	])("doesn't close the front matter at a line with %s", (_case, closing) => {
+		const note = `---\ntags: [estudo]\n${closing}\n\n# Engolido\n\nTexto.\n\n---\n\n## Seção\n\nMais.\n`;
+
+		expect(chunkNote("estudos/x.md", note)).toEqual({
+			title: "x",
+			chunks: [{ heading: "Seção", text: "Mais." }],
+			tooLong: false,
+		});
+	});
+
 	it("splits a section over 1,000 characters at blank lines, into pieces of up to 1,000", () => {
 		const a = "a".repeat(600);
 		const b = "b".repeat(600);
