@@ -25,7 +25,7 @@ For each note a push touched (added, removed or modified, in any of its commits)
 - Redeliver is safe, and it becomes the way to fix a failed indexing (spec §10).
 - A late delivery can't bring back old text, nor a deleted note.
 - One race is left: two pushes seconds apart, where the first webhook reads the note before the second push and writes after the second webhook. Search then keeps the earlier text until the note changes again or the reindex runs (spec §10).
-- A removed note still costs a read on GitHub (a `404`), so every touched note costs the same, up to 4 subrequests.
+- A removed note still costs a read on GitHub (a `404`), so every touched note costs the same: up to 4 calls, which spec §5.2 counts against the 50 subrequests.
 - The tests' fake GitHub serves the branch only, with no history by commit.
 
 ## Revisit when

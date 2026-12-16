@@ -9,10 +9,11 @@ import { type IndexStep, logIndexFailed, logNoteTooLong } from "./log";
 /**
  * The most notes one request indexes: a push to the webhook, or a page of the reindex.
  *
- * Workers Free allows 50 subrequests per request, and calls to Cloudflare's own services, like
- * Workers AI and Vectorize, count too. Indexing a note takes up to 4: read it on GitHub, embed its
- * chunks, upsert their vectors and delete the leftovers. 10 notes take up to 40; the reindex adds 1 to
- * list the notes, so 41 in all, under 50.
+ * Workers Free allows 50 subrequests per request. Cloudflare's limits page gives R2, KV and D1 as
+ * examples of services whose calls count, and doesn't name Workers AI or Vectorize: we assume they
+ * count too, and that's why this is 10. Indexing a note takes up to 4 calls: read it on GitHub, embed
+ * its chunks, upsert their vectors and delete the leftovers. 10 notes take up to 40; the reindex adds
+ * 1 to list the notes, so 41 in all, under 50.
  */
 export const MAX_NOTES_PER_REQUEST = 10;
 

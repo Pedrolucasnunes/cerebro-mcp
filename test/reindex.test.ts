@@ -142,8 +142,8 @@ describe("POST /admin/reindex", () => {
 			expect(indexedPaths()).toEqual(paths);
 		});
 
-		// Workers Free allows 50 subrequests per request, calls to Workers AI and Vectorize included:
-		// one to list the notes, and up to 4 per note (spec §5.3).
+		// Workers Free allows 50 subrequests per request, and we assume calls to Workers AI and Vectorize
+		// count (spec §5.2): one to list the notes, and up to 4 per note (spec §5.3).
 		it("lists the notes once a page, and stays within 50 subrequests", async () => {
 			addNotes(15);
 

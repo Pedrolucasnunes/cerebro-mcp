@@ -397,7 +397,7 @@ describe("POST /github-webhook", () => {
 	});
 
 	describe("limits and failures", () => {
-		// Workers Free allows 50 subrequests per request, calls to Workers AI and Vectorize included,
+		// Workers Free allows 50 subrequests per request, we assume calls to Workers AI and Vectorize count,
 		// and a note takes up to 4. So a push indexes at most 10 notes; the reindex does the rest (spec §5.2).
 		it("indexes the first 10 notes of a push that touched more, and logs push_too_large with the count", async () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
