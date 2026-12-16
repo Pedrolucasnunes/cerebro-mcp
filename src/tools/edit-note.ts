@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolEnv } from "../env";
 import { GitHubError, readFile, replaceFile } from "../github";
 import { writeProblem } from "../paths";
-import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, toolError, written } from "./results";
 
 export function registerEditNote(server: McpServer, env: ToolEnv): void {
 	server.registerTool(
@@ -55,7 +55,7 @@ export function registerEditNote(server: McpServer, env: ToolEnv): void {
 				const start = file.content.indexOf(oldText);
 				const edited = file.content.slice(0, start) + newText + file.content.slice(start + oldText.length);
 				await replaceFile(repo, path, edited, `edit_note: ${path}`, file.sha);
-				return text(`Edited: ${path}`);
+				return written(`Edited: ${path}`);
 			} catch (error) {
 				// 409: the note changed after it was read (spec §6), or another write reached GitHub at that moment.
 				if (error instanceof GitHubError && error.status === 409) {

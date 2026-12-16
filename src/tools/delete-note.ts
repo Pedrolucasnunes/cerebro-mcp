@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolEnv } from "../env";
 import { GitHubError, deleteFile, readFile } from "../github";
 import { readProblem } from "../paths";
-import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, toolError, written } from "./results";
 
 export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
 	server.registerTool(
@@ -39,7 +39,7 @@ export function registerDeleteNote(server: McpServer, env: ToolEnv): void {
 					return noNote;
 				}
 				await deleteFile(repo, path, `delete_note: ${path}`, file.sha);
-				return text(`Deleted: ${path}`);
+				return written(`Deleted: ${path}`);
 			} catch (error) {
 				// 404: another agent deleted it at the same moment, which leaves the same result.
 				if (error instanceof GitHubError && error.status === 404) {

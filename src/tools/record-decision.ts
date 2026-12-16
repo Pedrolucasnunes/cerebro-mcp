@@ -6,7 +6,7 @@ import type { ToolEnv } from "../env";
 import { GitHubError, createFile, readFile, replaceFile } from "../github";
 import { writeProblem } from "../paths";
 import { slugify } from "../slugs";
-import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, toolError, written } from "./results";
 
 /** How many times record_decision tries again when the log changed in between (spec §5.5). */
 const MAX_RETRIES = 3;
@@ -60,7 +60,7 @@ export function registerRecordDecision(server: McpServer, env: ToolEnv): void {
 						// No log yet: create it, unless another agent just did. Else replace the version read.
 						const commit = log ? await replaceFile(repo, path, updated, message, log.sha) : await createFile(repo, path, updated, message);
 						if (commit) {
-							return text(`Recorded in ${path}`);
+							return written(`Recorded in ${path}`);
 						}
 					} catch (error) {
 						// 409: the log changed after it was read, or another write reached GitHub at that moment.

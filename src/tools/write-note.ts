@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ToolEnv } from "../env";
 import { GitHubError, createFile, readFile, replaceFile } from "../github";
 import { writeProblem } from "../paths";
-import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, text, toolError } from "./results";
+import { MISSING_GITHUB_TOKEN, gitHubFailure, notesRepo, toolError, written } from "./results";
 
 export function registerWriteNote(server: McpServer, env: ToolEnv): void {
 	server.registerTool(
@@ -39,7 +39,7 @@ export function registerWriteNote(server: McpServer, env: ToolEnv): void {
 				if (!commit) {
 					return toolError(`Someone created ${path} at the same moment, so nothing was written. Read it, then try again.`);
 				}
-				return text(`Saved: ${path} (commit ${commit.slice(0, 7)})`);
+				return written(`Saved: ${path} (commit ${commit.slice(0, 7)})`);
 			} catch (error) {
 				// 409: the note changed after the read above, or another write reached GitHub at that moment.
 				if (error instanceof GitHubError && error.status === 409) {

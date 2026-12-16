@@ -6,3 +6,7 @@
 MCP_TOKEN=
 # A fine-grained GitHub token for the notes repo only, with Contents access.
 GITHUB_TOKEN=
+# Any 48 hex characters for local use. GitHub signs webhook deliveries with it (POST /github-webhook).
+WEBHOOK_SECRET=
+# Any 48 hex characters for local use, sent as Authorization: Bearer <ADMIN_SECRET> to POST /admin/reindex.
+ADMIN_SECRET=

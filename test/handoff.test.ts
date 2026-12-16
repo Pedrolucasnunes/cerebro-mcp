@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { type ToolEnv, toolEnv } from "../src/env";
-import { TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, connectMcp, testEnv } from "./helpers/worker";
+import { TEST_ADMIN_SECRET, TEST_GITHUB_TOKEN, TEST_MCP_TOKEN, TEST_WEBHOOK_SECRET, connectMcp, testEnv } from "./helpers/worker";
 
 /** Every request the Worker hands to the MCP handler, recorded by the wrapper below. */
 const handedOver = vi.hoisted((): Request[] => []);
@@ -54,28 +54,36 @@ describe("the request the MCP handler gets", () => {
 	});
 });
 
-// Only the check at the door needs MCP_TOKEN. The tools get env without it, and with the GITHUB_TOKEN
-// they do need (ADR 010).
+// Only the checks at the door need MCP_TOKEN, WEBHOOK_SECRET and ADMIN_SECRET. The tools get env
+// without them, and with the GITHUB_TOKEN they do need (ADR 010).
 describe("the env the tools get", () => {
-	it("has GITHUB_TOKEN and no MCP_TOKEN", async () => {
+	it("has GITHUB_TOKEN, and none of the secrets that open a route", async () => {
 		const client = await connectMcp();
 		await client.listTools();
 		await client.close();
 
 		expect(serverEnvs.length).toBeGreaterThan(0);
 		for (const env of serverEnvs) {
-			// The key is gone, not just set to undefined.
+			// The keys are gone, not just set to undefined.
 			expect(env).not.toHaveProperty("MCP_TOKEN");
+			expect(env).not.toHaveProperty("WEBHOOK_SECRET");
+			expect(env).not.toHaveProperty("ADMIN_SECRET");
 			expect(env).toHaveProperty("GITHUB_TOKEN", TEST_GITHUB_TOKEN);
-			expect(JSON.stringify(env)).not.toContain(TEST_MCP_TOKEN);
+			for (const secret of [TEST_MCP_TOKEN, TEST_WEBHOOK_SECRET, TEST_ADMIN_SECRET]) {
+				expect(JSON.stringify(env)).not.toContain(secret);
+			}
 		}
 	});
 
-	// Checked by `npm run typecheck`, not by Vitest: the next line must fail to compile.
-	it("has no MCP_TOKEN in its type either, so a tool that mentions it doesn't compile", () => {
+	// Checked by `npm run typecheck`, not by Vitest: each line after an @ts-expect-error must fail to compile.
+	it("has none of them in its type either, so a tool that mentions one doesn't compile", () => {
 		const forTools: ToolEnv = toolEnv(testEnv);
 
 		// @ts-expect-error ToolEnv has no MCP_TOKEN. If it ever gets one, the typecheck fails here.
 		expect(forTools.MCP_TOKEN).toBeUndefined();
+		// @ts-expect-error ToolEnv has no WEBHOOK_SECRET.
+		expect(forTools.WEBHOOK_SECRET).toBeUndefined();
+		// @ts-expect-error ToolEnv has no ADMIN_SECRET.
+		expect(forTools.ADMIN_SECRET).toBeUndefined();
 	});
 });
