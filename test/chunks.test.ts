@@ -193,8 +193,8 @@ describe("chunkNote", () => {
 	});
 
 	// The line that closes the front matter has to be exactly --- too, as Obsidian writes it. Any other
-	// line leaves the block open, so it runs on to the next line of --- and takes the text up to it
-	// along (spec §10).
+	// line leaves the block open, so it runs on to the next line of --- and swallows the text before it
+	// (spec §10).
 	it.each([
 		["a space after the dashes", "--- "],
 		["three dots", "..."],

@@ -15,7 +15,7 @@ Cut each note at its headings of level 1 to 3 (spec §4.3), as CommonMark writes
 
 The text embedded for each chunk starts with `<note title> > <heading>`: the title is the note's first `#` heading with text, or its file name without `.md`. Text before the first heading takes the title as its heading.
 
-Front matter isn't indexed: the block from the note's first line, if that's exactly `---`, as Obsidian writes it, to the next line that's exactly `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: further down, `---` is text, a line across the page or the underline of a Setext heading.
+Front matter isn't indexed: the block from the note's first line, if that's exactly `---`, to the next line that's exactly `---`, as Obsidian writes them. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: further down, `---` is text, a line across the page or the underline of a Setext heading.
 
 The ids are the first 12 bytes of SHA-256 of the path, then the chunk's number, 0 to 39 (spec §4.2). They are known from the path alone, so indexing a note again replaces its vectors, and deletes the ones a longer version left, without asking Vectorize what it has.
 
@@ -28,7 +28,7 @@ The chunker reads the note line by line, with no Markdown library.
 - **Cutting at every heading level** (`####` too): sections so small they say little on their own.
 - **No prefix:** a short passage loses its note and its section.
 - **Front matter indexed as text:** search could return a note's properties as its best passage.
-- **Also taking `---` with a space after it, or `...`, as a line around front matter:** Obsidian writes exactly `---`. Front matter written another way is a known limitation (spec §10), to hit in real use before matching more.
+- **Also taking `---` with a space after it as either line, or `...` as the closing one:** Obsidian writes exactly `---`. Front matter written another way is a known limitation (spec §10), to hit in real use before matching more.
 - **A Markdown parser:** it would also handle Setext headings (`===` underlines) and HTML blocks, but it's a dependency, and CPU time inside the Worker is scarce (10 ms on the Free plan).
 
 ## Consequences
@@ -38,6 +38,7 @@ The chunker reads the note line by line, with no Markdown library.
 - A Setext heading doesn't cut the note. Obsidian writes headings with `#`, so it shouldn't matter.
 - A note's properties, its tags included, don't help search find it.
 - A note that opens with a line across the page (`---`) but has no front matter loses its text up to the next `---` from search (spec §10).
+- Front matter not marked by exactly `---` isn't handled: opened another way, it's indexed as text, `#` comments and all; closed another way, it runs on to the next `---` (spec §10).
 - Lengths count UTF-16 units, as JavaScript does: close enough to characters for Portuguese text.
 - Every note costs up to 40 ids, whether it uses them or not: deleting leftovers is one call for ids `n` to `39`.
 
