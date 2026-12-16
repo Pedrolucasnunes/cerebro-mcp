@@ -15,7 +15,7 @@ Cut each note at its headings of level 1 to 3 (spec §4.3), as CommonMark writes
 
 The text embedded for each chunk starts with `<note title> > <heading>`: the title is the note's first `#` heading with text, or its file name without `.md`. Text before the first heading takes the title as its heading.
 
-Front matter isn't indexed: the block from the note's first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: a `---` further down is a line across the page.
+Front matter isn't indexed: the block from the note's first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: further down, `---` is text, a line across the page or the underline of a Setext heading.
 
 The ids are the first 12 bytes of SHA-256 of the path, then the chunk's number, 0 to 39 (spec §4.2). They are known from the path alone, so indexing a note again replaces its vectors, and deletes the ones a longer version left, without asking Vectorize what it has.
 
@@ -36,6 +36,7 @@ The chunker reads the note line by line, with no Markdown library.
 - A note with more than 40 sections loses the rest from search, and the log says so.
 - A Setext heading doesn't cut the note. Obsidian writes headings with `#`, so it shouldn't matter.
 - A note's properties, its tags included, don't help search find it.
+- A note that opens with a line across the page (`---`) but has no front matter loses its text up to the next `---` from search (spec §10).
 - Lengths count UTF-16 units, as JavaScript does: close enough to characters for Portuguese text.
 - Every note costs up to 40 ids, whether it uses them or not: deleting leftovers is one call for ids `n` to `39`.
 
