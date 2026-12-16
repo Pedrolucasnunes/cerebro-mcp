@@ -96,7 +96,9 @@ function splitIntoSections(content: string): Section[] {
 	const text = content.replace(/^\uFEFF/, "");
 
 	// \r?\n: a note saved on Windows can end its lines in \r\n.
-	for (const line of text.split(/\r?\n/)) {
+	const lines = text.split(/\r?\n/);
+
+	for (const line of lines.slice(frontMatterLength(lines))) {
 		if (fence !== undefined) {
 			if (closesFence(line, fence)) {
 				fence = undefined;
@@ -113,6 +115,20 @@ function splitIntoSections(content: string): Section[] {
 		sections.at(-1)?.lines.push(line);
 	}
 	return sections;
+}
+
+/**
+ * How many lines of front matter the note starts with, counting both lines of `---`: the block from
+ * its first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's
+ * properties, data about the note rather than text to search, and a `#` comment in it isn't a heading
+ * (spec §4.3). 0 when the first line isn't `---`, or when no other line of `---` closes the block.
+ */
+function frontMatterLength(lines: string[]): number {
+	if (lines[0] !== "---") {
+		return 0;
+	}
+	const closing = lines.indexOf("---", 1);
+	return closing === -1 ? 0 : closing + 1;
 }
 
 /** Whether `line` closes the code block `fence` opened: the same character, at least as many times. */
