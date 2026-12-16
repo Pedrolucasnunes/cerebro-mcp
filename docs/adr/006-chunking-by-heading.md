@@ -13,7 +13,9 @@ Search returns passages, not whole notes, so a note has to be cut into chunks be
 
 Cut each note at its headings of level 1 to 3 (spec §4.3), as CommonMark writes them: a `#` needs a space after it, so an Obsidian tag (`#projeto`) doesn't cut, and nothing inside a code block does. Each section with text is one chunk; a heading with nothing under it makes none. A section over 1,000 characters is cut again at blank lines, never inside a paragraph. A note gets at most 40 chunks; past that, the rest isn't indexed and the log says `note_too_long`.
 
-The text embedded for each chunk starts with `<note title> > <heading>`: the title is the note's first `#` heading, or its file name without `.md`. Text before the first heading takes the title as its heading.
+The text embedded for each chunk starts with `<note title> > <heading>`: the title is the note's first `#` heading with text, or its file name without `.md`. Text before the first heading takes the title as its heading.
+
+Front matter isn't indexed: the block from the note's first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: a `---` further down is a line across the page.
 
 The ids are the first 12 bytes of SHA-256 of the path, then the chunk's number, 0 to 39 (spec §4.2). They are known from the path alone, so indexing a note again replaces its vectors, and deletes the ones a longer version left, without asking Vectorize what it has.
 
@@ -25,6 +27,7 @@ The chunker reads the note line by line, with no Markdown library.
 - **One vector per note:** a long note's topics blur into one vector, and search can't say which decision matched.
 - **Cutting at every heading level** (`####` too): sections so small they say little on their own.
 - **No prefix:** a short passage loses its note and its section.
+- **Front matter indexed as text:** search could return a note's properties as its best passage.
 - **A Markdown parser:** it would also handle Setext headings (`===` underlines) and HTML blocks, but it's a dependency, and CPU time inside the Worker is scarce (10 ms on the Free plan).
 
 ## Consequences
@@ -32,6 +35,7 @@ The chunker reads the note line by line, with no Markdown library.
 - A decision log's entry is one chunk, so search can return exactly the decision asked about.
 - A note with more than 40 sections loses the rest from search, and the log says so.
 - A Setext heading doesn't cut the note. Obsidian writes headings with `#`, so it shouldn't matter.
+- A note's properties, its tags included, don't help search find it.
 - Lengths count UTF-16 units, as JavaScript does: close enough to characters for Portuguese text.
 - Every note costs up to 40 ids, whether it uses them or not: deleting leftovers is one call for ids `n` to `39`.
 
