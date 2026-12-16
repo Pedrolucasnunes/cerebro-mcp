@@ -143,6 +143,42 @@ describe("chunkNote", () => {
 		});
 	});
 
+	// Front matter is where Obsidian keeps a note's properties: data about the note, not text to search.
+	// A # comment in it isn't a heading either, nor the note's title (spec §4.3).
+	it("skips the front matter, from the note's first line of --- to the next line of ---", () => {
+		const note = "---\ntags: [estudo]\n# comentário do yaml\n---\n\n# Título\n\nTexto.\n";
+
+		expect(chunkNote("estudos/x.md", note)).toEqual({
+			title: "Título",
+			chunks: [{ heading: "Título", text: "Texto." }],
+			tooLong: false,
+		});
+	});
+
+	it("finds the front matter after a byte-order mark, in a note with Windows line endings", () => {
+		const note = "\uFEFF---\r\ntags: [estudo]\r\n---\r\n## Seção\r\n\r\nTexto.\r\n";
+
+		expect(chunkNote("estudos/x.md", note).chunks).toEqual([{ heading: "Seção", text: "Texto." }]);
+	});
+
+	// Only a block at the very top is front matter. Further down, --- draws a line across the page.
+	it("keeps a block between --- lines that isn't at the top of the note", () => {
+		const text = "Antes.\n\n---\ntags: [estudo]\n---\n\nDepois.";
+
+		expect(chunkNote("estudos/x.md", `# Título\n\n${text}\n`).chunks).toEqual([{ heading: "Título", text }]);
+	});
+
+	it("keeps a first line of --- that no other line of --- closes", () => {
+		expect(chunkNote("estudos/x.md", "---\n\n# Título\n\nTexto.\n")).toEqual({
+			title: "Título",
+			chunks: [
+				{ heading: "Título", text: "---" },
+				{ heading: "Título", text: "Texto." },
+			],
+			tooLong: false,
+		});
+	});
+
 	it("splits a section over 1,000 characters at blank lines, into pieces of up to 1,000", () => {
 		const a = "a".repeat(600);
 		const b = "b".repeat(600);
