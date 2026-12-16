@@ -119,9 +119,10 @@ function splitIntoSections(content: string): Section[] {
 
 /**
  * How many lines of front matter the note starts with, counting both lines of `---`: the block from
- * its first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's
- * properties, data about the note rather than text to search, and a `#` comment in it isn't a heading
- * (spec §4.3). 0 when the first line isn't `---`, or when no other line of `---` closes the block.
+ * its first line, if that's exactly `---`, to the next line that's exactly `---`. It's where Obsidian
+ * keeps a note's properties, data about the note rather than text to search, and a `#` comment in it
+ * isn't a heading (spec §4.3). Obsidian writes both lines as exactly `---`, so `---` with a trailing
+ * space doesn't count. 0 when the first line isn't `---`, or when no other `---` closes the block.
  */
 function frontMatterLength(lines: string[]): number {
 	if (lines[0] !== "---") {

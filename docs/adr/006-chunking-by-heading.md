@@ -15,7 +15,7 @@ Cut each note at its headings of level 1 to 3 (spec §4.3), as CommonMark writes
 
 The text embedded for each chunk starts with `<note title> > <heading>`: the title is the note's first `#` heading with text, or its file name without `.md`. Text before the first heading takes the title as its heading.
 
-Front matter isn't indexed: the block from the note's first line, if that's `---`, to the next line that's `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: further down, `---` is text, a line across the page or the underline of a Setext heading.
+Front matter isn't indexed: the block from the note's first line, if that's exactly `---`, as Obsidian writes it, to the next line that's exactly `---`. It's where Obsidian keeps a note's properties, which are data about the note, not text to search, and a `#` comment in it would otherwise be taken for a heading, even the title. Only that block counts: further down, `---` is text, a line across the page or the underline of a Setext heading.
 
 The ids are the first 12 bytes of SHA-256 of the path, then the chunk's number, 0 to 39 (spec §4.2). They are known from the path alone, so indexing a note again replaces its vectors, and deletes the ones a longer version left, without asking Vectorize what it has.
 
@@ -28,6 +28,7 @@ The chunker reads the note line by line, with no Markdown library.
 - **Cutting at every heading level** (`####` too): sections so small they say little on their own.
 - **No prefix:** a short passage loses its note and its section.
 - **Front matter indexed as text:** search could return a note's properties as its best passage.
+- **Also taking `---` with a space after it, or `...`, as a line around front matter:** Obsidian writes exactly `---`. Front matter written another way is a known limitation (spec §10), to hit in real use before matching more.
 - **A Markdown parser:** it would also handle Setext headings (`===` underlines) and HTML blocks, but it's a dependency, and CPU time inside the Worker is scarce (10 ms on the Free plan).
 
 ## Consequences
