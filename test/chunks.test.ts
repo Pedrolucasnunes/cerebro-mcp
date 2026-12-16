@@ -161,7 +161,8 @@ describe("chunkNote", () => {
 		expect(chunkNote("estudos/x.md", note).chunks).toEqual([{ heading: "Seção", text: "Texto." }]);
 	});
 
-	// Only a block at the very top is front matter. Further down, --- draws a line across the page.
+	// Only a block at the very top is front matter. Further down, --- is text: a line across the page,
+	// or the underline of a Setext heading, which doesn't split either.
 	it("keeps a block between --- lines that isn't at the top of the note", () => {
 		const text = "Antes.\n\n---\ntags: [estudo]\n---\n\nDepois.";
 
@@ -177,6 +178,18 @@ describe("chunkNote", () => {
 			],
 			tooLong: false,
 		});
+	});
+
+	// Front matter opens with exactly ---, on the note's very first line. Anything else is text, so the
+	// # line under it is a heading, and here the note's title.
+	it.each([
+		["a blank first line", "\n---"],
+		["four dashes", "----"],
+		["a space after the dashes", "--- "],
+	])("doesn't take a block that starts with %s for front matter", (_case, opening) => {
+		const note = `${opening}\ntags: [estudo]\n# comentário\n---\n\nTexto.\n`;
+
+		expect(chunkNote("estudos/x.md", note).title).toBe("comentário");
 	});
 
 	it("splits a section over 1,000 characters at blank lines, into pieces of up to 1,000", () => {
