@@ -22,7 +22,7 @@ Only the push webhook indexes. GitHub sends a push event for every push to `main
 ## Consequences
 
 - One path to build, test and explain: a push, then the webhook (spec §5.2).
-- A tool's write reaches search after the webhook (seconds) and after Vectorize applies the change (about 30 seconds to 2 minutes). The result says so, so the model doesn't search right away and conclude the note is missing.
+- A tool's write reaches search after the webhook (seconds) and after Vectorize applies the change, which took minutes in the one session measured so far (spec §3). The result says so, so the model doesn't search right away and conclude the note is missing.
 - If the webhook is off, misconfigured or failing, nothing gets indexed, and GitHub's delivery log still shows success when the indexing failed (spec §10). The reindex rebuilds it all (spec §5.3).
 - It rests on a premise GitHub's docs don't state in so many words: that a commit made through the contents API sends the push event. The PR 3 test plan checks it with a `save_idea`.
 
