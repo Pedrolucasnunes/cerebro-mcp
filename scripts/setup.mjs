@@ -1,6 +1,7 @@
 // Checks what the deployed Worker still needs, creates the Vectorize index if it's missing, and
 // prints the steps only you can do. Safe to run again at any time: it creates the index only once,
-// and changes nothing else.
+// and changes nothing else. If your login can't create the index, it prints how to create it with a
+// temporary API token instead (spec §8).
 //
 //   node scripts/setup.mjs
 //
@@ -82,6 +83,37 @@ function whatWranglerSaid(run) {
 	return (run.stderr || run.stdout || String(run.error ?? "")).trim();
 }
 
+/**
+ * How to create the index when your login can't (spec §8). In PR 3's manual test, `wrangler login`
+ * couldn't create an index, whatever its name, while listing and reading indexes worked; a temporary
+ * API token with only Vectorize access created it at once.
+ *
+ * - The token is typed at a prompt, never in a command, so it stays out of the shell's history.
+ * - The command runs in this repo's folder, where wrangler finds the account in wrangler.jsonc.
+ * - Each shell's command has a line of its own, so nothing meant for another shell ends up in a
+ *   value: in cmd, `set NAME= ;` would set NAME to " ;".
+ * - Step 4 takes the token out before this script runs again: wrangler would use it for every step,
+ *   and it can't list the Worker's secrets.
+ */
+function createWithTokenSteps(name) {
+	return [
+		`With wrangler login, creating an index failed in PR 3's test with "unexpected - Internal server error",`,
+		"whatever its name, while listing and reading indexes worked. A temporary API token worked:",
+		"  1. In the Cloudflare dashboard, create an API token with only Account > Vectorize > Edit.",
+		"  2. In a terminal in this repo's folder, put it in CLOUDFLARE_API_TOKEN at a prompt;",
+		"     wrangler then uses it instead of your login:",
+		"       cmd:        set /p CLOUDFLARE_API_TOKEN=Token: ",
+		'       PowerShell: $env:CLOUDFLARE_API_TOKEN = Read-Host "Token"',
+		'       bash:       read -rsp "Token: " CLOUDFLARE_API_TOKEN; export CLOUDFLARE_API_TOKEN',
+		`  3. npx wrangler vectorize create ${name} --dimensions=${INDEX_DIMENSIONS} --metric=${INDEX_METRIC} --update-config=false`,
+		"  4. Take it out of the terminal, or close the window:",
+		"       cmd:        set CLOUDFLARE_API_TOKEN=",
+		"       PowerShell: Remove-Item Env:CLOUDFLARE_API_TOKEN",
+		"       bash:       unset CLOUDFLARE_API_TOKEN",
+		"     Then delete the token in the dashboard, and run this script again with your login.",
+	];
+}
+
 // 1. Logged in to Cloudflare? (`whoami --json` exits with an error when you aren't.)
 const whoami = wrangler("whoami", "--json");
 if (whoami.status !== 0) {
@@ -109,6 +141,10 @@ if (index === undefined) {
 	if (created.status !== 0) {
 		console.log(`Couldn't create the Vectorize index ${indexName}.`);
 		console.log(`Wrangler said: ${whatWranglerSaid(created)}`);
+		console.log("");
+		for (const line of createWithTokenSteps(indexName)) {
+			console.log(line);
+		}
 		process.exit(1);
 	}
 	console.log(`[created] Vectorize index ${indexName} (${INDEX_DIMENSIONS} dimensions, ${INDEX_METRIC})`);
