@@ -88,8 +88,14 @@ function whatWranglerSaid(run) {
  * couldn't create an index, whatever its name, while listing and reading indexes worked; a temporary
  * API token with only Vectorize access created it at once.
  *
- * - The token is typed at a prompt, never in a command, so it stays out of the shell's history.
+ * - They print after any failed create, so they start from the error PR 3's test got, for you to
+ *   compare with what wrangler said just above them.
+ * - The token is typed at a prompt, never in a command or a file. cmd may still keep what you typed at
+ *   `set /p` in the window's Up-arrow history until the window closes; step 4 deletes the token, so
+ *   what's left there stops working.
  * - The command runs in this repo's folder, where wrangler finds the account in wrangler.jsonc.
+ * - Step 3 uses --json, like this script's own create: without it, wrangler ends by suggesting a
+ *   `VECTORIZE` binding, and wrangler.jsonc already binds the index as `VECTORS`.
  * - Each shell's command has a line of its own, so nothing meant for another shell ends up in a
  *   value: in cmd, `set NAME= ;` would set NAME to " ;".
  * - Step 4 takes the token out before this script runs again: wrangler would use it for every step,
@@ -97,15 +103,16 @@ function whatWranglerSaid(run) {
  */
 function createWithTokenSteps(name) {
 	return [
-		`With wrangler login, creating an index failed in PR 3's test with "unexpected - Internal server error",`,
-		"whatever its name, while listing and reading indexes worked. A temporary API token worked:",
+		`If wrangler said "unexpected - Internal server error", your login may not be able to create indexes:`,
+		"in PR 3's test, it failed that way whatever the index's name, while listing and reading them worked.",
+		"A temporary API token worked:",
 		"  1. In the Cloudflare dashboard, create an API token with only Account > Vectorize > Edit.",
 		"  2. In a terminal in this repo's folder, put it in CLOUDFLARE_API_TOKEN at a prompt;",
 		"     wrangler then uses it instead of your login:",
 		"       cmd:        set /p CLOUDFLARE_API_TOKEN=Token: ",
 		'       PowerShell: $env:CLOUDFLARE_API_TOKEN = Read-Host "Token"',
 		'       bash:       read -rsp "Token: " CLOUDFLARE_API_TOKEN; export CLOUDFLARE_API_TOKEN',
-		`  3. npx wrangler vectorize create ${name} --dimensions=${INDEX_DIMENSIONS} --metric=${INDEX_METRIC} --update-config=false`,
+		`  3. npx wrangler vectorize create ${name} --dimensions=${INDEX_DIMENSIONS} --metric=${INDEX_METRIC} --json`,
 		"  4. Take it out of the terminal, or close the window:",
 		"       cmd:        set CLOUDFLARE_API_TOKEN=",
 		"       PowerShell: Remove-Item Env:CLOUDFLARE_API_TOKEN",
