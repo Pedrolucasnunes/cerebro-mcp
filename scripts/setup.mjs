@@ -90,9 +90,8 @@ function whatWranglerSaid(run) {
  *
  * - They print after any failed create, so they start from the error PR 3's test got, for you to
  *   compare with what wrangler said just above them.
- * - The token is typed at a prompt, never in a command or a file. cmd may still keep what you typed at
- *   `set /p` in the window's Up-arrow history until the window closes; step 4 deletes the token, so
- *   what's left there stops working.
+ * - The token is typed at a prompt, never in a command or a file. cmd still keeps what you typed at
+ *   `set /p` in the window's history (F7) until the window closes, so step 4 leads with closing it.
  * - The command runs in this repo's folder, where wrangler finds the account in wrangler.jsonc.
  * - Step 3 uses --json, like this script's own create: without it, wrangler ends by suggesting a
  *   `VECTORIZE` binding, and wrangler.jsonc already binds the index as `VECTORS`.
@@ -113,7 +112,8 @@ function createWithTokenSteps(name) {
 		'       PowerShell: $env:CLOUDFLARE_API_TOKEN = Read-Host "Token"',
 		'       bash:       read -rsp "Token: " CLOUDFLARE_API_TOKEN; export CLOUDFLARE_API_TOKEN',
 		`  3. npx wrangler vectorize create ${name} --dimensions=${INDEX_DIMENSIONS} --metric=${INDEX_METRIC} --json`,
-		"  4. Take it out of the terminal, or close the window:",
+		"  4. Close the terminal window: that takes the token out, and in cmd it also clears the window's",
+		"     history (F7), which keeps what you typed at the prompt. Or, to keep the window open:",
 		"       cmd:        set CLOUDFLARE_API_TOKEN=",
 		"       PowerShell: Remove-Item Env:CLOUDFLARE_API_TOKEN",
 		"       bash:       unset CLOUDFLARE_API_TOKEN",
