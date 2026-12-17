@@ -92,6 +92,7 @@ function whatWranglerSaid(run) {
  *   compare with what wrangler said just above them.
  * - The token is typed at a prompt, never in a command or a file. cmd still keeps what you typed at
  *   `set /p` in the window's history (F7) until the window closes, so step 4 leads with closing it.
+ *   If the window stays open, deleting the token in the dashboard makes what's left there useless.
  * - The command runs in this repo's folder, where wrangler finds the account in wrangler.jsonc.
  * - Step 3 uses --json, like this script's own create: without it, wrangler ends by suggesting a
  *   `VECTORIZE` binding, and wrangler.jsonc already binds the index as `VECTORS`.
