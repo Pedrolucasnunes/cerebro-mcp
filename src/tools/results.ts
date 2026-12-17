@@ -20,7 +20,7 @@ export function toolError(message: string) {
  * The answer to a write that worked: what it did, then that search catches up. Tools never index: the
  * push webhook does, seconds after the commit, and Vectorize applies the change after that, which took
  * minutes in the one session measured so far (spec §3, §6). So the model knows a search right now may
- * not show it yet.
+ * not show it yet. "A couple of minutes" stays until spec §11.2 measures write to searchable (PR 5).
  */
 export function written(message: string) {
 	return text(`${message}. Search catches up within a couple of minutes.`);
