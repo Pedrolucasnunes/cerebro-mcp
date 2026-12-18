@@ -3,6 +3,7 @@
  * (spec §4.2, §5.2, §5.3, ADR 011). The webhook and the reindex both index this way.
  */
 import { MAX_CHUNKS, chunkNote, embeddingText } from "./chunks";
+import { embed } from "./embeddings";
 import { GitHubError, type NotesRepo, readFile } from "./github";
 import { type IndexStep, logIndexFailed, logNoteTooLong } from "./log";
 
@@ -17,9 +18,6 @@ import { type IndexStep, logIndexFailed, logNoteTooLong } from "./log";
  * adds 1 to list the notes, so 41 in all, under 50.
  */
 export const MAX_NOTES_PER_REQUEST = 10;
-
-/** The embedding model (ADR 003): multilingual, because the notes are in Portuguese. 1024 numbers per text. */
-export const EMBEDDING_MODEL = "@cf/baai/bge-m3";
 
 /** How much of a chunk's text its metadata keeps, so search results need no GitHub call (spec §4.2). */
 const METADATA_TEXT_LENGTH = 1000;
@@ -118,18 +116,6 @@ async function syncNote({ notes, ai, vectors }: IndexTarget, path: string): Prom
 	if (leftovers.length > 0) {
 		await step("delete", () => vectors.deleteByIds(leftovers));
 	}
-}
-
-/** The embeddings of `texts`, in one Workers AI call: one list of 1024 numbers per text, in order. */
-async function embed(ai: Ai, texts: string[]): Promise<number[][]> {
-	// truncate_inputs: a text too long for the model is cut, instead of failing the whole note.
-	const result = await ai.run(EMBEDDING_MODEL, { text: texts, truncate_inputs: true });
-	// bge-m3 answers in other shapes for other inputs (a query, a queued batch); for texts it's `data`.
-	const data = "data" in result ? result.data : undefined;
-	if (data === undefined || data.length !== texts.length) {
-		throw new Error("Workers AI didn't answer with one embedding per text");
-	}
-	return data;
 }
 
 /** The first 1,000 characters of a chunk's text, for its metadata. */
