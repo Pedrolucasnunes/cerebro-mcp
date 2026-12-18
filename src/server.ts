@@ -6,6 +6,7 @@ import { registerListNotes } from "./tools/list-notes";
 import { registerReadNote } from "./tools/read-note";
 import { registerRecordDecision } from "./tools/record-decision";
 import { registerSaveIdea } from "./tools/save-idea";
+import { registerSearchNotes } from "./tools/search-notes";
 import { registerWriteNote } from "./tools/write-note";
 
 /**
@@ -17,6 +18,7 @@ export function createServer(env: ToolEnv): McpServer {
 	const server = new McpServer({ name: "cerebro-mcp", version: "0.1.0" });
 	registerListNotes(server, env);
 	registerReadNote(server, env);
+	registerSearchNotes(server, env);
 	registerSaveIdea(server, env);
 	registerRecordDecision(server, env);
 	registerWriteNote(server, env);
