@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { connectMcp, fakeNotesRepo, fetchWorker, mcpInitialize } from "./helpers/worker";
+import { FakeAi, vectorScoring } from "./helpers/fake-ai";
+import { FakeVectorize } from "./helpers/fake-vectorize";
+import { connectMcp, envWithIndex, fakeNotesRepo, fetchWorker, mcpInitialize } from "./helpers/worker";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -16,11 +18,18 @@ describe("the logs", () => {
 		const consoleMethods = ["log", "info", "warn", "error", "debug"] as const;
 		const spies = consoleMethods.map((method) => vi.spyOn(console, method));
 
-		const client = await connectMcp();
+		const ai = new FakeAi();
+		const vectorize = new FakeVectorize();
+		await vectorize.upsert([{ id: "a:0", values: vectorScoring(0.9), metadata: { path: "decisoes/aprovaoab.md", seq: 0, heading: "H", text: "Texto." } }]);
+		const client = await connectMcp({ env: envWithIndex(ai, vectorize) });
 		await client.callTool({ name: "list_notes", arguments: {} });
 		// Each tool, once when it works and once when it refuses.
 		await client.callTool({ name: "read_note", arguments: { path: "decisoes/aprovaoab.md" } });
 		await client.callTool({ name: "read_note", arguments: { path: ".trash/x.md" } });
+		// The query is content too (NFR7). The first search must find the note, or this case tests nothing.
+		const found = await client.callTool({ name: "search_notes", arguments: { query: "o que eu decidi?" } });
+		expect(found.structuredContent).toMatchObject({ results: [{ path: "decisoes/aprovaoab.md" }] });
+		await client.callTool({ name: "search_notes", arguments: { query: "" } });
 		await client.callTool({ name: "save_idea", arguments: { title: "Ideia", content: "Texto." } });
 		await client.callTool({ name: "record_decision", arguments: { project: "AprovaOAB", decision: "D", reason: "R" } });
 		await client.callTool({ name: "record_decision", arguments: { project: "!!!", decision: "D", reason: "R" } });
@@ -35,6 +44,12 @@ describe("the logs", () => {
 		await client.callTool({ name: "list_notes", arguments: {} });
 		github.networkDown = true;
 		await client.callTool({ name: "list_notes", arguments: {} });
+		// And when each service search depends on fails.
+		ai.failWhen = () => true;
+		await client.callTool({ name: "search_notes", arguments: { query: "o que eu decidi?" } });
+		ai.failWhen = undefined;
+		vectorize.failOn = "query";
+		await client.callTool({ name: "search_notes", arguments: { query: "o que eu decidi?" } });
 		await client.close();
 
 		for (const spy of spies) {
