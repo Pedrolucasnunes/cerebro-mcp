@@ -6,7 +6,8 @@
  * values and metadata; a delete of an id that isn't there is no error; and like the docs' limits, it
  * refuses a vector without the index's 1024 numbers, an id over 64 bytes, metadata over 10 KiB and a
  * batch over 1,000 vectors. Both calls answer `{ mutationId }`, as the binding of an index made with
- * `wrangler vectorize create` does. The real index applies a change seconds later; this one at once.
+ * `wrangler vectorize create` does. The real index applies a change later, minutes later in PR 3's
+ * manual test (spec §3); this one at once.
  */
 import { DIMENSIONS } from "./fake-ai";
 

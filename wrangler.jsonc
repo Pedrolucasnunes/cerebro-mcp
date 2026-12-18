@@ -41,7 +41,8 @@
 		"binding": "AI",
 		"remote": true
 	},
-	// The search index (spec §4.2). It must exist before the deploy: `node scripts/setup.mjs` creates it.
+	// The search index (spec §4.2). It must exist before the deploy: `node scripts/setup.mjs` creates it,
+	// or prints how to create it with a temporary API token when your login can't (spec §8).
 	// Vectorize has no local copy, and without "remote": true `wrangler dev` doesn't connect to it, so
 	// nothing run locally writes to the real index. The tests use a fake one.
 	"vectorize": [

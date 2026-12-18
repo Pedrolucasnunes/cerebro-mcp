@@ -54,7 +54,7 @@ Don't add a "Generated with Claude Code" line to the description.
 | `npm test` | Vitest, inside workerd |
 | `npm run typecheck` | Generates the Worker's types (`wrangler types`), then `tsc --noEmit` on `src` and `test` |
 | `npx wrangler dev` | Local server, reading `.dev.vars` |
-| `node scripts/setup.mjs` | Creates the Vectorize index if it's missing, lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
+| `node scripts/setup.mjs` | Creates the Vectorize index if it's missing (or, when your login can't, prints how to create it with a temporary API token), lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |
 
 Deploys run in CI when a PR is merged into `main`.
