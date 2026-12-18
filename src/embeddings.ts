@@ -12,7 +12,8 @@ export const EMBEDDING_MODEL = "@cf/baai/bge-m3";
 export async function embed(ai: Ai, texts: string[]): Promise<number[][]> {
 	// truncate_inputs: a text too long for the model is cut, instead of failing the whole note.
 	const result = await ai.run(EMBEDDING_MODEL, { text: texts, truncate_inputs: true });
-	// bge-m3 answers in other shapes for other inputs (a query, a queued batch); for texts it's `data`.
+	// bge-m3 answers in other shapes for other inputs (a `query` with `contexts` to rank, a queued
+	// batch); for `text` it's `data`. Search embeds its query as `text` too, like a chunk.
 	const data = "data" in result ? result.data : undefined;
 	if (data === undefined || data.length !== texts.length) {
 		throw new Error("Workers AI didn't answer with one embedding per text");

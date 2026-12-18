@@ -40,8 +40,8 @@ export function registerSearchNotes(server: McpServer, env: ToolEnv): void {
 			annotations: { readOnlyHint: true, openWorldHint: false },
 		},
 		async ({ query, limit = DEFAULT_LIMIT }) => {
-			// The query is content (NFR7): nothing here logs it, and no answer repeats it. A failure is a
-			// tool error for the model to explain, and nothing tries again (spec §10).
+			// The query is content (NFR7): nothing here logs it, and no message of ours repeats it. A
+			// failure is a tool error for the model to explain, and nothing tries again (spec §10).
 			let vector: number[];
 			try {
 				// As it came: bge-m3 needs no instruction in front of a query (spec §5.4).
@@ -53,7 +53,8 @@ export function registerSearchNotes(server: McpServer, env: ToolEnv): void {
 			let matches: VectorizeMatch[];
 			try {
 				// With "all" the metadata names each passage's note; the values stay out (ADR 012).
-				({ matches } = await env.VECTORS.query(vector, { topK: CLOSEST_CHUNKS, returnMetadata: "all" }));
+				const answer = await env.VECTORS.query(vector, { topK: CLOSEST_CHUNKS, returnMetadata: "all" });
+				matches = answer.matches;
 			} catch (error) {
 				return toolError(`Couldn't search: Vectorize couldn't find the closest passages (${reasonOf(error)}). Try again in a moment.`);
 			}

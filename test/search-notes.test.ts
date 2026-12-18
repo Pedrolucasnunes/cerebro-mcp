@@ -153,25 +153,30 @@ describe.each(ERAS)("search_notes, for a %s client", (era) => {
 		expect(vectorize.calls).toHaveLength(0);
 	});
 
-	it("says Workers AI failed, without asking Vectorize or repeating the query", async () => {
+	// The tool's own words, not just the error's: the MCP SDK would also turn an error the tool let
+	// through into a tool error, with only the binding's message, which may not name the service.
+	it("says Workers AI failed, without trying again, asking Vectorize or repeating the query", async () => {
 		ai.failWhen = () => true;
 
 		const result = await search({ query: QUERY });
 
 		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain("Workers AI");
+		expect(toolText(result)).toMatch(/^Couldn't search: Workers AI/);
 		expect(toolText(result)).not.toContain(QUERY);
+		expect(ai.calls).toHaveLength(1);
 		expect(vectorize.calls).toHaveLength(0);
 	});
 
-	it("says Vectorize failed, without repeating the query", async () => {
+	it("says Vectorize failed, without trying again or repeating the query", async () => {
 		vectorize.failOn = "query";
 
 		const result = await search({ query: QUERY });
 
 		expect(result.isError).toBe(true);
-		expect(toolText(result)).toContain("Vectorize");
+		expect(toolText(result)).toMatch(/^Couldn't search: Vectorize/);
 		expect(toolText(result)).not.toContain(QUERY);
+		expect(ai.calls).toHaveLength(1);
+		expect(vectorize.calls).toHaveLength(1);
 	});
 
 	it("tells clients it only reads, and only from the notes", async () => {
@@ -190,10 +195,14 @@ describe.each(ERAS)("search_notes, for a %s client", (era) => {
 		);
 	});
 
-	it("tells clients the shape of its results", async () => {
+	it("tells clients the shape of its results, which a real result matches", async () => {
 		if (!client) throw new Error("The MCP client didn't connect");
 		const { tools } = await client.listTools();
+		await index("decisoes/cerebro-mcp.md", [{ heading: "2026-12-15: Workers Free", score: 0.9 }]);
 
+		// Once it has listed the tools, the SDK's client checks each result against the outputSchema it
+		// got, and fails the call if it doesn't match (ADR 013).
+		await expect(search({ query: QUERY })).resolves.toMatchObject({ structuredContent: { results: [{ path: "decisoes/cerebro-mcp.md" }] } });
 		expect(tools.find((tool) => tool.name === "search_notes")?.outputSchema).toMatchObject({
 			type: "object",
 			properties: {

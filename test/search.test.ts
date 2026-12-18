@@ -48,12 +48,13 @@ describe("bestPerNote", () => {
 	});
 
 	// Only a vector put in the index by hand would lack them.
-	it("leaves out a match without the metadata the indexer writes", () => {
+	it("leaves out a match whose metadata lacks a path, heading or text", () => {
 		const matches: VectorizeMatch[] = [
 			{ id: "sem-metadata", score: 0.99 },
 			{ id: "sem-path", score: 0.98, metadata: { seq: 0, heading: "H", text: "T" } },
 			{ id: "path-que-nao-e-texto", score: 0.97, metadata: { path: 42, seq: 0, heading: "H", text: "T" } },
 			{ id: "sem-texto", score: 0.96, metadata: { path: "b.md", seq: 0, heading: "H" } },
+			{ id: "sem-heading", score: 0.95, metadata: { path: "c.md", seq: 0, text: "T" } },
 			match("a.md", 0, 0.5),
 		];
 

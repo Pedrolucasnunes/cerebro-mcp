@@ -31,7 +31,8 @@ An empty index gives `{ "results": [] }`, not an error. A failure is a tool erro
 
 ## Consequences
 
-- Both ends check the result. In `@modelcontextprotocol/server` 2.4.0, the server answers with a tool error instead of a result that doesn't match the schema. The client checks it again, against the `outputSchema` it got from `tools/list`.
+- The server checks every result: in `@modelcontextprotocol/server` 2.4.0, it answers with a tool error instead of a result that doesn't match the schema.
+- A client may check it again, but MCP says only that clients SHOULD. `@modelcontextprotocol/client` 2.4.0 checks it once it has listed the tools, and not before. A test searches after listing them, so the suite runs that check, and PR 5's `eval.ts` lists the tools before its first search (spec §11.1).
 - An object goes through unchanged in both protocol eras.
 - The model sees the same data, whichever of the two the client passes on.
 - What a score means is only in the `outputSchema`'s descriptions, and an empty index has no message of its own.

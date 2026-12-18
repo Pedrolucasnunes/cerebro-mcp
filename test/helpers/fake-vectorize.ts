@@ -12,10 +12,10 @@
  *
  * A query answers as Vectorize's docs say a V2 index does (spec §5.4): `{ count, matches }`, closest
  * first, each match with its id and score, plus its values and metadata only when asked for. It
- * refuses what V2 refuses and what this fake doesn't model (see `checkQuery`). One difference: its
- * scores are exact cosines, while the real index's are "an approximation of the real
- * distance/similarity" unless the query asks for the values (ADR 012). So tests keep the scores they
- * compare well apart, never nearly tied.
+ * refuses a query outside what the V2 docs describe, and one it doesn't model (see `checkQuery`).
+ * One difference: its scores are exact cosines, while the real index's are "an approximation of the
+ * real distance/similarity" unless the query asks for the values (ADR 012). So tests keep the scores
+ * they compare well apart, never nearly tied.
  */
 import { DIMENSIONS } from "./fake-ai";
 
@@ -100,16 +100,19 @@ function checkVector(vector: VectorizeVector): void {
 	}
 }
 
-/** Refuses a query a V2 index refuses, per Vectorize's docs, and one this fake doesn't model. */
+/** Refuses a query outside what Vectorize's docs describe for a V2 index, and one this fake doesn't model. */
 function checkQuery(vector: ArrayLike<number>, options: VectorizeQueryOptions): void {
 	if (vector.length !== DIMENSIONS) {
 		throw new Error(`The index takes ${DIMENSIONS} numbers per vector, and got ${vector.length}`);
 	}
 	const { topK = 5, returnValues = false, returnMetadata = "none" } = options;
-	// The generated type allows a boolean, but the docs give one only to the old indexes: "For legacy
-	// Vectorize (V1) indexes, topK is limited to 20, and the returnMetadata is a boolean field."
+	// The docs describe a boolean only for the old indexes: "For legacy Vectorize (V1) indexes, topK
+	// is limited to 20, and the returnMetadata is a boolean field." A real V2 index may still take
+	// one: the generated type allows it, and workerd's binding turns true into "all" and false into
+	// "none" "for backward compatibility". This fake refuses it, so the Worker uses only what the V2
+	// docs describe.
 	if (typeof returnMetadata === "boolean") {
-		throw new Error('A V2 index takes returnMetadata "all", "indexed" or "none"; a boolean is for V1 indexes');
+		throw new Error('Use returnMetadata "all", "indexed" or "none": the docs describe a boolean only for V1 indexes');
 	}
 	// Not modeled here. A test that needs one of them fails, instead of passing with a made-up answer.
 	if (returnMetadata === "indexed" || options.namespace !== undefined || options.filter !== undefined) {

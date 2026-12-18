@@ -40,8 +40,9 @@ describe("the fake Vectorize, asked for the closest vectors", () => {
 		await expect(vectorize.query(QUERY_VECTOR, { topK: 101 })).rejects.toThrow("from 1 to 100");
 	});
 
-	it("refuses a returnMetadata of true or false, which only V1 indexes take", async () => {
+	it("refuses a returnMetadata of true or false, which the docs describe only for V1 indexes", async () => {
 		await expect(vectorize.query(QUERY_VECTOR, { returnMetadata: true })).rejects.toThrow("V1");
+		await expect(vectorize.query(QUERY_VECTOR, { returnMetadata: false })).rejects.toThrow("V1");
 	});
 
 	it("refuses what it doesn't model: metadata indexes, namespaces and filters", async () => {

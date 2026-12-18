@@ -25,10 +25,11 @@ export interface SearchResult {
  * The `limit` notes with the closest passages among `matches`, closest first, each with its best
  * passage. When the matches come from fewer notes than `limit`, fewer come back.
  *
- * By the scores Vectorize returned, these are the closest notes of all, in order: if any passage of
- * a note is among the matches, so is its best one, and a note with no passage among them is no
- * closer than the farthest match. Those scores are an approximation, though, so two that are nearly
- * tied can trade places (spec §10, ADR 012).
+ * If the matches are the closest passages of all, these are the closest notes of all, in order: if
+ * any passage of a note is among the matches, so is its best one, and a note with no passage among
+ * them is no closer than the farthest match. Vectorize approximates the scores, though, which can
+ * also change which passages come back, so notes that are nearly tied can trade places (spec §10,
+ * ADR 012).
  */
 export function bestPerNote(matches: readonly VectorizeMatch[], limit: number): SearchResult[] {
 	const best = new Map<string, SearchResult>();
