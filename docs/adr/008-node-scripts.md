@@ -24,7 +24,7 @@ Write the scripts as Node ES modules, `scripts/setup.mjs` and `scripts/reindex.m
 
 - One language for the code and the scripts, and no extra tools to install.
 - The scripts are plain JavaScript, so `tsc` doesn't check them. They stay small.
-- `scripts/eval.ts` and `scripts/measure.ts` (PR 5) are already planned in TypeScript; PR 5 decides how they run.
+- `scripts/eval.ts` and `scripts/measure.ts` (PR 5) are already planned in TypeScript; PR 5 decides how they run. It did: Node 24 runs them as they are, by type stripping (ADR 014).
 
 ## Revisit when
 
