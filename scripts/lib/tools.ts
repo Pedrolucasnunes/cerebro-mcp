@@ -30,6 +30,14 @@ export function notesFromList(text: string): string[] {
 }
 
 /**
+ * The path in save_idea's answer, "Saved: <path> (commit <sha>)…" (spec §3), or undefined in any other
+ * answer. save_idea picks the name, adding -2 and up when it's taken, so only its answer says it.
+ */
+export function savedPath(text: string): string | undefined {
+	return /^Saved: (.+) \(commit [0-9a-f]+\)/.exec(text)?.[1];
+}
+
+/**
  * The paths of the notes search_notes finds for `query`, closest first, read from its structured
  * results. `limit` is search's own: 5 when it's left out (spec §3).
  */
