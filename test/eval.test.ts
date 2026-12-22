@@ -22,7 +22,7 @@ const QUESTION = "pergunta";
 const SIX_NOTES = { "notas/a.md": 0.9, "notas/b.md": 0.8, "notas/c.md": 0.7, "notas/d.md": 0.6, "notas/e.md": 0.5, "notas/f.md": 0.4 };
 
 /** A measurement idea, as measure.ts names one (spec §11.2). */
-const MEASUREMENT_IDEA = `ideias/2026-12-22-${MEASUREMENT_SLUG}-k3x9q2-rodada-1.md`;
+const MEASUREMENT_IDEA = `ideias/2026-12-22-${MEASUREMENT_SLUG}-c3a9f2-rodada-1.md`;
 
 describe("runEval", () => {
 	let github: FakeGitHub;

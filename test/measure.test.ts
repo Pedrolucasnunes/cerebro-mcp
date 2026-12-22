@@ -1,17 +1,18 @@
 import type { Client } from "@modelcontextprotocol/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connect } from "../scripts/lib/connect.ts";
-import { MEASUREMENT_SENTENCE, MEASUREMENT_SLUG, MEASUREMENT_TITLE, isMeasurementIdea } from "../scripts/lib/marker.ts";
-import { type MeasureReport, type RunResult, formatTimes, ideaText, runMeasure } from "../scripts/lib/measure.ts";
+import { MEASUREMENT_SENTENCE, MEASUREMENT_SLUG, MEASUREMENT_TITLE, ideaNote, ideaText, ideaTitle, isMeasurementIdea } from "../scripts/lib/marker.ts";
+import { type MeasureReport, type RunResult, formatTimes, runMeasure } from "../scripts/lib/measure.ts";
+import { savedPath } from "../scripts/lib/tools.ts";
 import type { Env } from "../src/env";
 import { FakeAi, QUERY_VECTOR } from "./helpers/fake-ai";
 import type { FakeGitHub } from "./helpers/fake-github";
 import { FakeVectorize } from "./helpers/fake-vectorize";
 import { delivery, pushPayload } from "./helpers/webhook";
-import { TEST_MCP_TOKEN, envWithIndex, fakeNotesRepo, fetchWorker, fetchWorkerWithBackground } from "./helpers/worker";
+import { TEST_MCP_TOKEN, envWithIndex, fakeNotesRepo, fetchWorker, fetchWorkerWithBackground, toolText } from "./helpers/worker";
 
-/** The measurement's id: measure.ts puts it in every title and text it writes. */
-const RUN_ID = "k3x9q2";
+/** The measurement's id, 6 hex digits: measure.ts puts it in every title and text it writes. */
+const RUN_ID = "c3a9f2";
 
 /** How long each request to the Worker takes on the fake clock. */
 const REQUEST_MS = 100;
@@ -157,9 +158,8 @@ describe("runMeasure", () => {
 			{ title: `${MEASUREMENT_TITLE} ${RUN_ID} rodada 1`, content: ideaText(RUN_ID, 1) },
 			{ title: `${MEASUREMENT_TITLE} ${RUN_ID} rodada 2`, content: ideaText(RUN_ID, 2) },
 		]);
-		// What the cleanup goes by, and the eval too (spec §11.2).
+		// What the eval goes by (spec §11.2).
 		expect([isMeasurementIdea(first), isMeasurementIdea(second)]).toEqual([true, true]);
-		expect(ideaText(RUN_ID, 1).startsWith(MEASUREMENT_SENTENCE)).toBe(true);
 		expect(pending.size).toBe(0);
 	});
 
@@ -194,6 +194,22 @@ describe("runMeasure", () => {
 		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
 	});
 
+	it("gives a run up when search still shows its idea 15 minutes after the delete", async () => {
+		onWait = () => {
+			// Once the idea is deleted, the push for its delete never comes, and each wait takes 5 minutes.
+			if (github.commits.length === 2) {
+				waitsBeforePush = Infinity;
+				waitTakes = 5 * 60_000;
+			}
+		};
+
+		const report = await measure(1);
+
+		expect(report.runs).toEqual([{ run: 1, searchMs: 100, writeMs: 100, searchableMs: 6300, failure: "still in search 15 min after delete_note" }]);
+		// The idea is out of the notes: only search lags behind.
+		expect(report.leftovers).toEqual([]);
+	});
+
 	it("stops at Ctrl+C during a wait, after deleting the idea it wrote", async () => {
 		onWait = () => controller.abort();
 
@@ -205,18 +221,50 @@ describe("runMeasure", () => {
 		expect(pending.size).toBe(0);
 	});
 
+	// The save gets no signal, so its answer always says which idea there is to delete.
+	it("deletes the idea when Ctrl+C comes during its save", async () => {
+		github.beforeWrite = () => controller.abort();
+
+		const report = await measure(3);
+
+		expect(report).toEqual({ runs: [{ run: 1, searchMs: 100, writeMs: 100, failure: "interrupted" }], leftovers: [], interrupted: true });
+		const [path = ""] = pathsCommitted();
+		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
+		expect(pending.size).toBe(0);
+	});
+
+	it("deletes the idea just once when Ctrl+C comes during its delete", async () => {
+		// The first write is the save, and the second the delete.
+		github.beforeWrite = () => {
+			if (github.commits.length === 1) controller.abort();
+		};
+
+		const report = await measure(3);
+
+		expect(report).toEqual({ runs: [{ run: 1, searchMs: 100, writeMs: 100, searchableMs: 6300, failure: "interrupted" }], leftovers: [], interrupted: true });
+		const [path = ""] = pathsCommitted();
+		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
+		expect(github.requests.filter((request) => request.method === "DELETE")).toHaveLength(1);
+	});
+
 	// After a crash, or a second Ctrl+C, an idea can be left whose path the script never learned.
-	it("first deletes the ideas an earlier measurement left, and nothing that only looks like one", async () => {
-		const leftover = `ideias/2026-12-20-${MEASUREMENT_SLUG}-abc123-rodada-3.md`;
-		const lookAlike = `ideias/2026-12-20-${MEASUREMENT_SLUG}-o-que-medir.md`;
-		github.addFile(leftover, `# ${MEASUREMENT_TITLE} abc123 rodada 3\n\n${MEASUREMENT_SENTENCE} Rodada 3 da medição abc123.\n`);
-		github.addFile(lookAlike, `# ${MEASUREMENT_TITLE}: o que medir\n\nO que eu quero saber da busca.\n`);
+	it("first deletes the ideas an earlier measurement left, and nothing it didn't write as it is", async () => {
+		// An idea of measurement 0b1d2e, which crashed: saved through the Worker, as measure.ts saves one.
+		const answer = await connected().callTool({ name: "save_idea", arguments: { title: ideaTitle("0b1d2e", 3), content: ideaText("0b1d2e", 3) } });
+		const leftover = savedPath(toolText(answer)) ?? "";
+		// One of my ideas, whose title starts the same and which quotes the sentence.
+		const mine = `ideias/2026-12-20-${MEASUREMENT_SLUG}-e-o-eval.md`;
+		github.addFile(mine, `# ${MEASUREMENT_TITLE} e o eval\n\n${MEASUREMENT_SENTENCE}\n`);
+		// A measurement idea I wrote in after it was saved.
+		const changed = `ideias/2026-12-20-${MEASUREMENT_SLUG}-0b1d2e-rodada-4.md`;
+		github.addFile(changed, `${ideaNote("0b1d2e", 4)}\nO que eu notei nesta rodada.\n`);
 
 		await measure(1);
 
-		expect(commitsMade()[0]).toBe(`delete_note: ${leftover}`);
+		expect(commitsMade()[1]).toBe(`delete_note: ${leftover}`);
 		expect(github.file(leftover)).toBeUndefined();
-		expect(github.file(lookAlike)).toBeDefined();
+		expect(github.file(mine)).toBeDefined();
+		expect(github.file(changed)).toBeDefined();
 	});
 
 	it("has nothing to delete when the write fails", async () => {
@@ -251,6 +299,14 @@ describe("runMeasure", () => {
 
 		await expect(measure(1)).rejects.toThrow(/^Couldn't clean up before measuring: Couldn't list the notes/);
 		expect(github.requests.filter((request) => request.method !== "GET")).toEqual([]);
+	});
+
+	it("writes nothing when it can't delete an earlier measurement's idea first", async () => {
+		github.addFile(`ideias/2026-12-20-${MEASUREMENT_SLUG}-0b1d2e-rodada-3.md`, ideaNote("0b1d2e", 3));
+		github.failWritesWith = 500;
+
+		await expect(measure(1)).rejects.toThrow(/^Couldn't clean up before measuring/);
+		expect(github.requests.filter((request) => request.method === "PUT")).toEqual([]);
 	});
 });
 

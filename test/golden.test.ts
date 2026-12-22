@@ -43,6 +43,8 @@ describe("parseGolden", () => {
 		["an empty list of paths", '{"query": "segredo pessoal", "expected": [], "kind": "meaning"}', /^Line 2: "expected" must be/],
 		["a list with something that isn't a path", '{"query": "segredo pessoal", "expected": ["a.md", 7], "kind": "meaning"}', /^Line 2: "expected" must be/],
 		["a missing kind", '{"query": "segredo pessoal", "expected": "a.md"}', /^Line 2: "kind" must be a non-empty text/],
+		// The table's total row is named "All": a kind of that name would print a second one.
+		["the kind All", '{"query": "segredo pessoal", "expected": "a.md", "kind": "All"}', /^Line 2: "kind" can't be "All"/],
 	])("refuses %s, naming the line and the field but not the line's text", (_, line, message) => {
 		const text = `{"query": "um", "expected": "a.md", "kind": "meaning"}\n${line}`;
 
