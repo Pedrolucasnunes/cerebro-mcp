@@ -38,6 +38,7 @@ Don't add a "Generated with Claude Code" line to the description.
 - Never in the repo, a PR, a log or a command argument. Local values go in `.dev.vars`, which is gitignored.
 - I set production secrets myself with `npx wrangler secret put <NAME>`. Never ask me to paste one in the chat.
 - Never log request headers or URLs: the `Authorization` header carries the MCP token, and NFR7 keeps URLs out of logs too.
+- `~/.config/cerebro/` holds my private golden set (spec §11.1). No agent reads anything in it, or runs `scripts/eval.ts`, not even as a smoke test: the eval reads the golden set before it connects. Only I run the eval.
 
 ## Conventions
 
@@ -45,6 +46,7 @@ Don't add a "Generated with Claude Code" line to the description.
 - English for code, docs, commit messages and tool descriptions. The notes themselves are in Portuguese.
 - Deployment-specific values live in `wrangler.jsonc`; don't hard-code them anywhere else.
 - Scripts are Node ES modules (`scripts/*.mjs`), not shell scripts, so they run the same in PowerShell on Windows and on Linux, where CI runs (ADR 008).
+- A script can be TypeScript (`scripts/*.ts`), which Node 24 runs by stripping the types: only syntax Node can strip (no `enum`, `namespace` with code, parameter properties or `import x =` aliases), relative imports ending in `.ts`, and the `type` keyword on type imports. Node checks no types; `npm run typecheck` does (ADR 014). Logic goes in `scripts/lib/`, without `node:` imports, so the tests run it in workerd; the terminal code the scripts share, `scripts/lib/cli.ts`, is the exception.
 - Commit messages in the imperative, under 72 characters (`Add record_decision`).
 
 ## Commands
@@ -52,10 +54,12 @@ Don't add a "Generated with Claude Code" line to the description.
 | Command | What it does |
 |---|---|
 | `npm test` | Vitest, inside workerd |
-| `npm run typecheck` | Generates the Worker's types (`wrangler types`), then `tsc --noEmit` on `src` and `test` |
+| `npm run typecheck` | Generates the Worker's types (`wrangler types`), then `tsc --noEmit` on `src`, `test` and `scripts` |
 | `npx wrangler dev` | Local server, reading `.dev.vars` |
 | `node scripts/setup.mjs` | Creates the Vectorize index if it's missing (or, when your login can't, prints how to create it with a temporary API token), lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |
+| `node scripts/eval.ts <worker URL>` | Only I run it (see Secrets). Runs my private golden set (`~/.config/cerebro/golden.jsonl`) through `search_notes` and prints recall@5 and MRR per kind, then the misses, which stay on the terminal (spec §11.1). The token comes from `CEREBRO_MCP_TOKEN` |
+| `node scripts/measure.ts <worker URL> [--runs N]` | Times a write, a search, and search catching up after a write and after a delete: 4 to 10 minutes a run, 10 runs by default, so 40 minutes to about 1h40 (spec §11.2). It writes ideas to the notes and deletes them. The token comes from `CEREBRO_MCP_TOKEN` |
 
 Deploys run in CI when a PR is merged into `main`.
 

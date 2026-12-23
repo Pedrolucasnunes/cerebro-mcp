@@ -2,7 +2,10 @@
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
 		// Types for the `cloudflare:test` and `cloudflare:workers` modules the tests import.
-		"types": ["@cloudflare/vitest-plugin/types"]
+		"types": ["@cloudflare/vitest-plugin/types"],
+		// The scripts' logic (scripts/lib) imports its own files with their .ts extension, as Node needs
+		// to run them (ADR 014), and the tests import them the same way.
+		"allowImportingTsExtensions": true
 	},
 	"include": ["../worker-configuration.d.ts", "../src", "."]
 }

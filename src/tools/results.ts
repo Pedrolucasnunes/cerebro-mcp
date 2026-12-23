@@ -18,13 +18,13 @@ export function toolError(message: string) {
 
 /**
  * The answer to a write that worked: what it did, then that search catches up. Tools never index: the
- * push webhook does, seconds after the commit, and Vectorize applies the change after that, which took
- * minutes in the one session measured so far (spec §3, §6). So the model knows a search right now may
- * not show it yet. "A couple of minutes" stays until spec §11.2 measures how long search takes to
- * catch up after a write and after a delete (PR 5).
+ * push webhook does, seconds after the commit, and Vectorize applies the change after that (spec §6).
+ * So the model knows a search right now may not show it yet. "A few minutes" is what was measured: up
+ * to about 3 after a write or a delete on 2026-12-23 (spec §11.2), and about 6 for a delete in PR 3's
+ * test (spec §3).
  */
 export function written(message: string) {
-	return text(`${message}. Search catches up within a couple of minutes.`);
+	return text(`${message}. Search catches up within a few minutes.`);
 }
 
 /** The answer while GITHUB_TOKEN isn't set, so GitHub never gets an empty token. */

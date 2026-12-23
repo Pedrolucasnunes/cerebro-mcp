@@ -42,7 +42,7 @@ describe.each(ERAS)("write_note, for a %s client", (era) => {
 		const result = await writeNote(PATH, "# Cérebro MCP\n\nAs ferramentas de escrita.\n");
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe(`Saved: ${PATH} (commit 0000001). Search catches up within a couple of minutes.`);
+		expect(toolText(result)).toBe(`Saved: ${PATH} (commit 0000001). Search catches up within a few minutes.`);
 		expect(github.file(PATH)).toBe("# Cérebro MCP\n\nAs ferramentas de escrita.\n");
 		expect(github.commits.map((commit) => commit.message)).toEqual([`write_note: ${PATH}`]);
 	});
