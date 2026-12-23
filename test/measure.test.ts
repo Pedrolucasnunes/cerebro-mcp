@@ -224,6 +224,7 @@ describe("runMeasure", () => {
 	// The save gets no signal, so its answer always says which idea there is to delete.
 	it("deletes the idea when Ctrl+C comes during its save", async () => {
 		github.beforeWrite = () => controller.abort();
+		const callTool = vi.spyOn(connected(), "callTool");
 
 		const report = await measure(3);
 
@@ -231,6 +232,9 @@ describe("runMeasure", () => {
 		const [path = ""] = pathsCommitted();
 		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
 		expect(pending.size).toBe(0);
+		// The run deleted the idea itself. The cleanup after the runs would leave the same commits, but it
+		// reads a note before deleting it.
+		expect(callTool.mock.calls.filter(([params]) => params.name === "read_note")).toEqual([]);
 	});
 
 	it("deletes the idea just once when Ctrl+C comes during its delete", async () => {
