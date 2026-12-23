@@ -59,7 +59,7 @@ Don't add a "Generated with Claude Code" line to the description.
 | `node scripts/setup.mjs` | Creates the Vectorize index if it's missing (or, when your login can't, prints how to create it with a temporary API token), lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |
 | `node scripts/eval.ts <worker URL>` | Only I run it (see Secrets). Runs my private golden set (`~/.config/cerebro/golden.jsonl`) through `search_notes` and prints recall@5 and MRR per kind, then the misses, which stay on the terminal (spec §11.1). The token comes from `CEREBRO_MCP_TOKEN` |
-| `node scripts/measure.ts <worker URL> [--runs N]` | Times a write, a search, and search catching up after a write and after a delete: about 9 minutes a run, 10 runs by default (spec §11.2). It writes ideas to the notes and deletes them. The token comes from `CEREBRO_MCP_TOKEN` |
+| `node scripts/measure.ts <worker URL> [--runs N]` | Times a write, a search, and search catching up after a write and after a delete: 4 to 10 minutes a run, 10 runs by default, so 40 minutes to about 1h40 (spec §11.2). It writes ideas to the notes and deletes them. The token comes from `CEREBRO_MCP_TOKEN` |
 
 Deploys run in CI when a PR is merged into `main`.
 

@@ -53,8 +53,8 @@ The script deletes each idea at the end of its run, and right away when the run 
 
 ## Consequences
 
-- A run of 10 makes 20 commits in `cerebro-notas` (`save_idea: …` and `delete_note: …`) and 20 webhook deliveries, and takes about 90 minutes, judging by PR 3's test: 2 to 4 minutes until the idea shows, and about 6 until it's gone.
-- That's up to about 2,000 searches, each 1,024 queried dimensions: about 7% of the Free plan's 30 million a month (§10). If every wait ran to its 15-minute limit, it would be under 6,000 searches, about 20%.
+- A run of 10 makes 20 commits in `cerebro-notas` (`save_idea: …` and `delete_note: …`) and 20 webhook deliveries, and takes 40 minutes to about 1h40: 4 to 10 minutes a run. On 2026-12-23 a run took 4 to 6 minutes (§11.2); in PR 3's test it would have taken about 10, with up to 4 minutes until the idea showed and about 6 until it was gone (§3). The warning before the runs gives the whole range, since it says how long to keep the computer awake.
+- That's about 500 to 1,300 searches, each 1,024 queried dimensions: under 5% of the Free plan's 30 million a month (§10). If every wait ran to its 15-minute limit, it would be under 6,000 searches, about 20%.
 - While it runs, nothing else may write to the notes: two writes at the same moment get `409`, and a run fails (§10).
 - The times include my network and my computer: they're what I see from here, on that day, not the platform's alone.
 - Polling every 3 s puts each wait up to about 3 s, plus one search's time, over the moment the change landed.

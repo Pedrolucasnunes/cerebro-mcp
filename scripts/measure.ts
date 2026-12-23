@@ -8,8 +8,8 @@
 // - Each run saves an idea in ideias/ and deletes it, so 10 runs make 20 commits in the notes repo. It
 //   deletes every idea it wrote, even when a run fails or Ctrl+C stops it, and before the first run it
 //   deletes any that an earlier measurement left.
-// - A run takes about 9 minutes. Don't write to Cérebro meanwhile: two writes at the same moment get
-//   409, and a run fails (spec §10).
+// - A run takes 4 to 10 minutes (spec §11.2). Don't write to Cérebro meanwhile: two writes at the same
+//   moment get 409, and a run fails (spec §10).
 // - Run eval.ts before this, not while it runs: the eval refuses to run while a measurement idea is
 //   in the notes or in search.
 // - Node 24 runs this TypeScript as it is, by stripping the types (ADR 014).
@@ -18,15 +18,12 @@ import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { connectOrExplain, remindToCloseWindow, tokenFromEnvironment } from "./lib/cli.ts";
 import { newMeasurementId } from "./lib/marker.ts";
-import { type MeasureReport, formatTimes, runMeasure } from "./lib/measure.ts";
+import { type MeasureReport, expectedDuration, formatTimes, runMeasure } from "./lib/measure.ts";
 import { workerOrigin } from "./lib/origin.ts";
 import { messageOf } from "./lib/tools.ts";
 
 /** Spec §11.2's number of runs: the default, and the most --runs takes. */
 const RUNS = 10;
-
-/** About how long a run takes: minutes until search shows the idea, and more until it drops it (spec §3). */
-const MINUTES_PER_RUN = 9;
 
 // The exit code is set, not passed to process.exit(): on Windows, exiting while fetch still holds a
 // connection open can crash Node, so the script ends on its own once main() is done.
@@ -52,7 +49,7 @@ async function main(args: string[]): Promise<number> {
 	if (client === undefined) {
 		return 1;
 	}
-	console.log(`${runs} ${runs === 1 ? "run" : "runs"}: about ${runs * MINUTES_PER_RUN} minutes. While it runs:`);
+	console.log(`${runs} ${runs === 1 ? "run" : "runs"}: ${expectedDuration(runs)}. While it runs:`);
 	console.log("- Don't write to Cérebro, from the app or with a push from Obsidian: two writes at the same moment get 409, and a run fails.");
 	console.log("- Keep the computer awake.");
 	console.log("- Ctrl+C stops it and deletes what it wrote. A second Ctrl+C quits at once.");

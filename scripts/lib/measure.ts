@@ -21,6 +21,14 @@ const LIMIT_MS = 15 * 60_000;
  */
 const POLL_LIMIT = 10;
 
+/**
+ * How long a run takes, in minutes, for the warning before the runs. On 2026-12-23 a run took 4 to 6
+ * minutes (spec §11.2); in PR 3's test it would have taken about 10, with up to 4 until the idea showed
+ * and about 6 until it was gone (spec §3). The warning gives the whole range: it says how long to keep
+ * the computer awake, and erring short is worse.
+ */
+const RUN_MINUTES = { least: 4, most: 10 };
+
 /** What runMeasure needs. The clock, the waits and Ctrl+C come from outside, so tests can replace them. */
 export interface MeasureOptions {
 	client: Client;
@@ -101,6 +109,11 @@ export async function runMeasure(options: MeasureOptions): Promise<MeasureReport
 		leftovers = [...pending];
 	}
 	return { runs: results, leftovers, interrupted: signal.aborted };
+}
+
+/** How long `runs` runs take, for the warning before they start: "40 minutes to about 1h40" for 10. */
+export function expectedDuration(runs: number): string {
+	return `${inMinutesOrHours(runs * RUN_MINUTES.least)} to about ${inMinutesOrHours(runs * RUN_MINUTES.most)}`;
 }
 
 /**
@@ -267,6 +280,14 @@ async function labeled<T>(tool: string, call: Promise<T>): Promise<T> {
 /** A response time, for Search and Write, in whole milliseconds. */
 function inMs(ms: number): string {
 	return `${Math.round(ms)} ms`;
+}
+
+/** Whole minutes as "40 minutes" under an hour, and as "1h40" from an hour on. */
+function inMinutesOrHours(minutes: number): string {
+	if (minutes < 60) {
+		return `${minutes} minutes`;
+	}
+	return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
 }
 
 /** A wait for search, which takes minutes, in seconds with one decimal. */
