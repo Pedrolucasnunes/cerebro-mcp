@@ -86,16 +86,16 @@ describe("notesFromList", () => {
 // save_idea picks the name, so measure.ts learns the idea's path from the answer (spec §3).
 describe("savedPath", () => {
 	it.each([
-		["Saved: ideias/2026-12-22-uma-ideia.md (commit 0a1b2c3). Search catches up within a couple of minutes.", "ideias/2026-12-22-uma-ideia.md"],
+		["Saved: ideias/2026-12-22-uma-ideia.md (commit 0a1b2c3). Search catches up within a few minutes.", "ideias/2026-12-22-uma-ideia.md"],
 		// The name with save_idea's suffix, when the first one is taken.
-		["Saved: ideias/2026-12-22-uma-ideia-2.md (commit 0a1b2c3). Search catches up within a couple of minutes.", "ideias/2026-12-22-uma-ideia-2.md"],
+		["Saved: ideias/2026-12-22-uma-ideia-2.md (commit 0a1b2c3). Search catches up within a few minutes.", "ideias/2026-12-22-uma-ideia-2.md"],
 	])("reads the path in %j", (text, path) => {
 		expect(savedPath(text)).toBe(path);
 	});
 
 	it.each([
 		["an error", "Couldn't save the idea as ideias/2026-12-22-uma-ideia.md: GitHub answered 500. Try again in a moment."],
-		["another tool's answer", "Deleted: ideias/2026-12-22-uma-ideia.md. Search catches up within a couple of minutes."],
+		["another tool's answer", "Deleted: ideias/2026-12-22-uma-ideia.md. Search catches up within a few minutes."],
 	])("finds no path in %s", (_, text) => {
 		expect(savedPath(text)).toBeUndefined();
 	});

@@ -33,7 +33,7 @@ describe.each(ERAS)("save_idea, for a %s client", (era) => {
 		const result = await saveIdea("Cérebro MCP no celular", "Ditar ideias e vê-las nas notas.\n");
 
 		expect(result.isError).toBeFalsy();
-		expect(toolText(result)).toBe("Saved: ideias/2026-11-26-cerebro-mcp-no-celular.md (commit 0000001). Search catches up within a couple of minutes.");
+		expect(toolText(result)).toBe("Saved: ideias/2026-11-26-cerebro-mcp-no-celular.md (commit 0000001). Search catches up within a few minutes.");
 		expect(github.file("ideias/2026-11-26-cerebro-mcp-no-celular.md")).toBe(
 			"# Cérebro MCP no celular\n\nDitar ideias e vê-las nas notas.\n",
 		);
