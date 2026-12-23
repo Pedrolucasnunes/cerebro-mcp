@@ -77,12 +77,13 @@ describe("a failed request to the Worker", () => {
 	});
 
 	// Only a fetch that rejects with a TypeError failed in the network (the Fetch standard's "network error").
-	// An abort, by Ctrl+C or by the SDK's timeout, rejects with its reason: the SDK's has a code of its own.
+	// An abort, by Ctrl+C or by the SDK's timeout, rejects with an AbortError, which isn't one.
 	it("leaves a failure that isn't the network's, or that has no code, as the SDK says it", async () => {
 		const failures = [
 			fetchFailed(new Error("bad port")),
 			new DOMException("This operation was aborted", "AbortError"),
-			withCode("Request timed out", "REQUEST_TIMEOUT"),
+			// Not a TypeError, though a network error's code is under it.
+			new Error("aborted", { cause: withCode("read ECONNRESET", "ECONNRESET") }),
 		];
 		for (const reason of failures) {
 			failure = () => Promise.reject(reason);
@@ -92,6 +93,15 @@ describe("a failed request to the Worker", () => {
 			expect(message).toContain(reason.message);
 			expect(message).not.toContain("the network failed");
 		}
+	});
+
+	it("leaves any other answer to the SDK, such as a 500", async () => {
+		failure = () => Promise.resolve(new Response("Internal error", { status: 500 }));
+
+		const message = await failureOf(connectWith(TEST_MCP_TOKEN));
+
+		expect(message).toContain("HTTP 500");
+		expect(message).not.toContain("404");
 	});
 
 	it("says why a tool call failed once connected", async () => {
