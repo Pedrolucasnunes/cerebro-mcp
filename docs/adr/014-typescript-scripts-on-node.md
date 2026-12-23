@@ -22,7 +22,7 @@ Node runs TypeScript files itself. Its docs ("Modules: TypeScript", v24) say:
 ## Decision
 
 - The new scripts are `.ts` files, run with `node scripts/<name>.ts`: no runner, no build.
-- They use only syntax Node can strip: no enums, no namespaces, no parameter properties. Relative imports end in `.ts`, and type-only imports say `import type`.
+- They use only syntax Node can strip: no enums, no namespaces with code, no parameter properties, no import aliases. Relative imports end in `.ts`, and type-only imports carry the `type` keyword (`import type`, or `type` before a name).
 - `tsc` checks their types, since Node doesn't. `scripts/tsconfig.json` has the options Node's docs recommend (`noEmit`, `target: esnext`, `module: nodenext`, `rewriteRelativeImportExtensions`, `erasableSyntaxOnly`, `verbatimModuleSyntax`), plus `strict` and Node's types. `npm run typecheck` checks it, so CI does too. With `erasableSyntaxOnly`, an enum fails the typecheck (`TS1294`) before it can fail at run time.
 - `@types/node` 24 is a dev dependency, for Node's APIs in the scripts.
 - The scripts' logic lives in `scripts/lib/`, with no `node:` imports, so the tests run it in workerd with the rest. The tests import it with the `.ts` extension, which `test/tsconfig.json` allows (`allowImportingTsExtensions`). The command-line files, `scripts/eval.ts` and `scripts/measure.ts`, keep only what needs Node: the environment, files, Ctrl+C and the terminal. `scripts/lib/cli.ts` is the one file in `lib` that needs Node too, the terminal code the two share, and it has no tests.

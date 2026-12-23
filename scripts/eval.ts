@@ -14,7 +14,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { connectOrExplain, tokenFromEnvironment } from "./lib/cli.ts";
+import { connectOrExplain, remindToCloseWindow, tokenFromEnvironment } from "./lib/cli.ts";
 import { type CaseResult, formatSummary, runEval, summarize } from "./lib/eval.ts";
 import { type GoldenCase, GoldenError, parseGolden } from "./lib/golden.ts";
 import { workerOrigin } from "./lib/origin.ts";
@@ -78,6 +78,7 @@ async function main(args: string[]): Promise<number> {
 	console.log(formatSummary(summarize(results)));
 	console.log("");
 	printMisses(results);
+	remindToCloseWindow();
 	return 0;
 }
 

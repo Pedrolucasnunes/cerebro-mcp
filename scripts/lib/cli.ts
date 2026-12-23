@@ -22,6 +22,15 @@ export function tokenFromEnvironment(): string | undefined {
 	return undefined;
 }
 
+/**
+ * The last line of a script that read the token. A token typed at a cmd prompt with `set /p` stays in
+ * that window's history (F7) until the window closes; one set as in spec §8 stays where it is anyway.
+ */
+export function remindToCloseWindow(): void {
+	console.log("");
+	console.log("When you're done in this window, close it: a token typed at its prompt (set /p) stays in its history (F7) until then.");
+}
+
 /** Connects to the Worker at `origin` as `name`, or gives undefined with what to check printed. */
 export async function connectOrExplain(origin: string, token: string, name: string): Promise<Client | undefined> {
 	try {

@@ -45,7 +45,7 @@ Don't add a "Generated with Claude Code" line to the description.
 - English for code, docs, commit messages and tool descriptions. The notes themselves are in Portuguese.
 - Deployment-specific values live in `wrangler.jsonc`; don't hard-code them anywhere else.
 - Scripts are Node ES modules (`scripts/*.mjs`), not shell scripts, so they run the same in PowerShell on Windows and on Linux, where CI runs (ADR 008).
-- A script can be TypeScript (`scripts/*.ts`), which Node 24 runs by stripping the types: only syntax Node can strip (no `enum`, `namespace` or parameter properties), relative imports ending in `.ts`, and `import type` for types. Node checks no types; `npm run typecheck` does (ADR 014). Logic goes in `scripts/lib/`, without `node:` imports, so the tests run it in workerd.
+- A script can be TypeScript (`scripts/*.ts`), which Node 24 runs by stripping the types: only syntax Node can strip (no `enum`, `namespace` with code, parameter properties or `import x =` aliases), relative imports ending in `.ts`, and the `type` keyword on type imports. Node checks no types; `npm run typecheck` does (ADR 014). Logic goes in `scripts/lib/`, without `node:` imports, so the tests run it in workerd; the terminal code the scripts share, `scripts/lib/cli.ts`, is the exception.
 - Commit messages in the imperative, under 72 characters (`Add record_decision`).
 
 ## Commands
@@ -53,7 +53,7 @@ Don't add a "Generated with Claude Code" line to the description.
 | Command | What it does |
 |---|---|
 | `npm test` | Vitest, inside workerd |
-| `npm run typecheck` | Generates the Worker's types (`wrangler types`), then `tsc --noEmit` on `src` and `test` |
+| `npm run typecheck` | Generates the Worker's types (`wrangler types`), then `tsc --noEmit` on `src`, `test` and `scripts` |
 | `npx wrangler dev` | Local server, reading `.dev.vars` |
 | `node scripts/setup.mjs` | Creates the Vectorize index if it's missing (or, when your login can't, prints how to create it with a temporary API token), lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |

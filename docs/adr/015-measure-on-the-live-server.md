@@ -19,7 +19,9 @@ The measurement has to write to the real notes. Those writes mustn't stay in the
 
 ## Decision
 
-**Both scripts** connect to the live Worker with the official MCP client, pinned to the 2026-07-28 protocol, with their own `User-Agent` (`cerebro-eval`, `cerebro-measure`) and the token from `CEREBRO_MCP_TOKEN` (spec §8). They list the tools first (ADR 013).
+**Both scripts** connect to the live Worker with the official MCP client and the token from `CEREBRO_MCP_TOKEN`, and they list the tools first (ADR 013).
+- They're pinned to the 2026-07-28 protocol, so every request names its method and tool in the `Mcp-Method` and `Mcp-Name` headers, which the logs of PR 5b's measurement window can group by.
+- They send their own `User-Agent`, `cerebro-eval` or `cerebro-measure`, so their requests can be told apart from the Claude app's.
 
 **The golden set's `expected`** is a note's path, or a list of paths when more than one note answers the question.
 - A case is a hit (recall@5) when any path in its list is among the first 5 results.
@@ -31,13 +33,13 @@ The measurement has to write to the real notes. Those writes mustn't stay in the
 3. searches for the text right after the answer, and then again 3 s after each answer, for up to 10 notes, until the idea comes back. Write to searchable is the time from `save_idea`'s answer to that search's answer;
 4. deletes the idea with `delete_note`, and searches the same way until it's gone.
 
-Each wait gives the run up after 15 minutes. The runs go one at a time, so the notes hold at most one idea. p50, p90 and the maximum are by nearest rank: of n times in order, the one at position ⌈p/100 × n⌉. Search and Write are shown in whole milliseconds, and the two waits in seconds with one decimal.
+Each wait gives the run up after 15 minutes. The runs go one at a time, so the notes hold one idea at a time, unless a delete fails. p50, p90 and the maximum are by nearest rank: of n times in order, the one at position ⌈p/100 × n⌉. Search and Write are shown in whole milliseconds, and the two waits in seconds with one decimal.
 
 **Every idea it writes is marked twice:**
-- its title is `Medição automática do cerebro-mcp <id> rodada <n>`, so its path starts with `ideias/<date>-medicao-automatica-do-cerebro-mcp-`;
-- its text starts with "Ideia criada por scripts/measure.ts para medir a busca; ele a apaga no fim."
+- its title is `Medição automática do cerebro-mcp <id> rodada <n>`, with 6 random hex digits as the measurement's id, so its path is `ideias/<date>-medicao-automatica-do-cerebro-mcp-<id>-rodada-<n>.md`;
+- its text is "Ideia criada por scripts/measure.ts para medir a busca; ele a apaga no fim. Rodada <n> da medição <id>."
 
-The script deletes each idea at the end of its run, and right away when the run fails or Ctrl+C stops it. Before the first run and after the last, it deletes every idea in `ideias/` that has both marks, reading each one to check the text. That also catches an idea it never learned the path of, after a crash.
+The script deletes each idea at the end of its run, and right away when the run fails or Ctrl+C stops it. Before the first run and after the last, it reads every note in `ideias/` with such a path, and deletes those whose whole text is still exactly what `save_idea` wrote for that id and run. That also catches an idea it never learned the path of, after a crash.
 
 **The eval stays clear of them:** it refuses to start while an idea named as a measurement's is in the notes, and it stops when one comes back in a search, since a deleted note stays in search for minutes (§3).
 
@@ -46,7 +48,7 @@ The script deletes each idea at the end of its run, and right away when the run 
 - **A Worker, an index and a notes repo only for measuring:** nothing would touch my notes, but it would measure another system, with a nearly empty index, its own webhook and its own setup.
 - **The reciprocal rank by the list's order** (the first path listed must come first): it rewards the order I wrote the list in, not search.
 - **Interpolated percentiles:** with 10 times, p90 would fall between the 9th and the 10th, a time that never happened.
-- **Deleting by name alone:** one of my own ideas could have such a name. Reading the text first costs a `read_note` per idea, and there's normally none.
+- **Deleting by the name alone, or by the sentence anywhere in the text:** one of my own ideas could have a title that starts the same, and quote the sentence. Only the exact note the script wrote goes, so an idea I changed stays too. Reading costs a `read_note` per idea, and there's normally none.
 - **Searching more often than every 3 s:** a little more precision, for more searches against the month's allowance.
 
 ## Consequences
@@ -55,8 +57,8 @@ The script deletes each idea at the end of its run, and right away when the run 
 - That's up to about 2,000 searches, each 1,024 queried dimensions: about 7% of the Free plan's 30 million a month (§10). If every wait ran to its 15-minute limit, it would be under 6,000 searches, about 20%.
 - While it runs, nothing else may write to the notes: two writes at the same moment get `409`, and a run fails (§10).
 - The times include my network and my computer: they're what I see from here, on that day, not the platform's alone.
-- Polling every 3 s puts each wait up to about 3 s over the moment the change landed.
-- An idea deleted at the end of a run that failed can stay in search for minutes; the eval refuses to count it.
+- Polling every 3 s puts each wait up to about 3 s, plus one search's time, over the moment the change landed.
+- An idea deleted seconds after its save, when a run fails or Ctrl+C stops it right then, can stay in search for good: the save's push can write its vectors after the delete's push removed them (spec §10). The eval stops while it comes back, and redelivering the delete's push removes it.
 
 ## Revisit when
 

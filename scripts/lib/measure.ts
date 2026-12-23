@@ -5,7 +5,7 @@
  * fails or Ctrl+C stops it.
  */
 import type { Client } from "@modelcontextprotocol/client";
-import { MEASUREMENT_SENTENCE, MEASUREMENT_TITLE, isMeasurementIdea } from "./marker.ts";
+import { ideaText, ideaTitle, isMeasurementIdea, isUntouchedMeasurementIdea } from "./marker.ts";
 import { percentile } from "./percentiles.ts";
 import { callTool, listNotes, messageOf, savedPath, searchPaths } from "./tools.ts";
 
@@ -67,16 +67,11 @@ export interface MeasureReport {
 	interrupted: boolean;
 }
 
-/** The text of run `n`'s idea, which its searches look for too: MEASUREMENT_SENTENCE first, then the run. */
-export function ideaText(runId: string, n: number): string {
-	return `${MEASUREMENT_SENTENCE} Rodada ${n} da medição ${runId}.`;
-}
-
 /**
  * Runs the measurement and gives each run's times. The runs go one at a time, and each deletes its
- * idea before the next one starts, so the notes hold at most one. Before the first run it deletes the
- * ideas an earlier measurement left, and it throws when it can't. After the last run, or Ctrl+C, it
- * looks again, and reports any it couldn't delete.
+ * idea before the next one starts, so the notes hold one at a time, unless a delete fails. Before the
+ * first run it deletes the ideas an earlier measurement left, and it throws when it can't. After the
+ * last run, or Ctrl+C, it looks again, and reports any it couldn't delete.
  */
 export async function runMeasure(options: MeasureOptions): Promise<MeasureReport> {
 	const { client, runs, signal, log, pending } = options;
@@ -90,7 +85,7 @@ export async function runMeasure(options: MeasureOptions): Promise<MeasureReport
 		throw new Error(`Couldn't clean up before measuring: ${messageOf(error)}`);
 	}
 	if (left.length > 0) {
-		throw new Error(`Couldn't delete ${left.join(", ")}, left by an earlier measurement. Delete it in the app, then run measure.ts again.`);
+		throw new Error(`Couldn't clean up before measuring, at ${left.join(", ")}: the lines above say why.`);
 	}
 
 	const results: RunResult[] = [];
@@ -136,7 +131,9 @@ const METRICS: { name: string; time: (run: RunResult) => number | undefined; sho
 
 /**
  * Run `n`: search, write, wait until search shows the idea, delete it, wait until search drops it. A
- * failure or Ctrl+C stops the run where it is, with the times it got, and the idea is deleted.
+ * failure or Ctrl+C stops the run where it is, with the times it got, and the idea is deleted. It logs
+ * only between the timed steps: in the classic Windows console, a click pauses output, and a pause
+ * inside a timed step would count as time.
  */
 async function measureRun(options: MeasureOptions, n: number): Promise<RunResult> {
 	const { client, runs, runId, now, signal, log, pending } = options;
@@ -145,6 +142,7 @@ async function measureRun(options: MeasureOptions, n: number): Promise<RunResult
 	const result: RunResult = { run: n };
 	/** The idea's path, from the moment it's saved until this run has tried to delete it. */
 	let toDelete: string | undefined;
+	log(`${label}: saving an idea, then waiting for search to show it…`);
 	try {
 		// 1. Search: how long search_notes takes to answer.
 		let start = now();
@@ -158,7 +156,7 @@ async function measureRun(options: MeasureOptions, n: number): Promise<RunResult
 		start = now();
 		const answer = await labeled(
 			"save_idea",
-			callTool(client, "save_idea", { title: `${MEASUREMENT_TITLE} ${runId} rodada ${n}`, content: text }),
+			callTool(client, "save_idea", { title: ideaTitle(runId, n), content: text }),
 		);
 		const savedAt = now();
 		const writeMs = savedAt - start;
@@ -169,15 +167,14 @@ async function measureRun(options: MeasureOptions, n: number): Promise<RunResult
 		}
 		toDelete = path;
 		pending.add(path);
-		log(`${label}: search ${inMs(searchMs)}, write ${inMs(writeMs)}. Waiting for search to show ${path}…`);
 
 		// 3. Write to searchable.
 		const searchableMs = await untilSearch(options, text, path, "shows", savedAt);
 		result.searchableMs = searchableMs;
-		log(`${label}: in search after ${inSeconds(searchableMs)}. Deleting it, then waiting for search to drop it…`);
+		log(`${label}: search ${inMs(searchMs)}, write ${inMs(writeMs)}, in search after ${inSeconds(searchableMs)}. Deleting ${path}, then waiting for search to drop it…`);
 
 		// 4. Delete to gone from search. The delete gets no signal either, so Ctrl+C can't cut it short.
-		// It's tried once here: if it fails, the cleanup at the end tries again.
+		// The run doesn't try it again: if it fails, the idea is left for the cleanup after the last run.
 		toDelete = undefined;
 		await labeled("delete_note", callTool(client, "delete_note", { path }));
 		const deletedAt = now();
@@ -218,21 +215,24 @@ async function untilSearch(options: MeasureOptions, text: string, path: string, 
 }
 
 /**
- * Deletes every measurement idea in the notes, and gives the paths it couldn't delete. An idea is one
- * when its path is a measurement's (isMeasurementIdea) and its text has MEASUREMENT_SENTENCE: deleting
- * goes by more than a name, since one of my notes could have such a name too. Throws when it can't
- * list the notes.
+ * Deletes every measurement idea in the notes that's just as measure.ts wrote it, and gives the paths
+ * it couldn't check or delete. Deleting goes by more than a name: it reads each note named as a
+ * measurement idea, and keeps any whose text isn't exactly what save_idea wrote for it
+ * (isUntouchedMeasurementIdea). Throws when it can't list the notes.
  */
 async function cleanUp(client: Client, log: (line: string) => void, pending: Set<string>): Promise<string[]> {
 	const left: string[] = [];
 	for (const path of (await listNotes(client, "ideias/")).filter(isMeasurementIdea)) {
+		let text: string;
 		try {
-			if (!(await callTool(client, "read_note", { path })).includes(MEASUREMENT_SENTENCE)) {
-				continue;
-			}
+			text = await callTool(client, "read_note", { path });
 		} catch (error) {
 			left.push(path);
-			log(`Couldn't read ${path} to check it's a measurement idea: ${messageOf(error)}`);
+			log(`Cleanup: couldn't read ${path} to check it: ${messageOf(error)}`);
+			continue;
+		}
+		if (!isUntouchedMeasurementIdea(path, text)) {
+			log(`Cleanup: kept ${path}. It's named as a measurement idea, but its text isn't what measure.ts wrote.`);
 			continue;
 		}
 		if (!(await deleteIdea(client, path, log, pending, "Cleanup"))) {

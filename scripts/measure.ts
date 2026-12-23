@@ -16,7 +16,8 @@
 
 import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { connectOrExplain, tokenFromEnvironment } from "./lib/cli.ts";
+import { connectOrExplain, remindToCloseWindow, tokenFromEnvironment } from "./lib/cli.ts";
+import { newMeasurementId } from "./lib/marker.ts";
 import { type MeasureReport, formatTimes, runMeasure } from "./lib/measure.ts";
 import { workerOrigin } from "./lib/origin.ts";
 import { messageOf } from "./lib/tools.ts";
@@ -70,7 +71,7 @@ async function main(args: string[]): Promise<number> {
 		if (pending.size > 0) {
 			console.log(`Still in the notes: ${[...pending].join(", ")}. Delete them in the app.`);
 		}
-		console.log("measure.ts deletes any measurement idea left in ideias/ the next time it starts.");
+		console.log("measure.ts deletes the ideas it left the next time it starts.");
 		// Quitting at once is what the second Ctrl+C is for, even with a request still open (see above).
 		process.exit(130);
 	});
@@ -79,8 +80,7 @@ async function main(args: string[]): Promise<number> {
 		report = await runMeasure({
 			client,
 			runs,
-			// 6 random hex digits, new each time, in every title and text the runs write.
-			runId: crypto.randomUUID().slice(0, 6),
+			runId: newMeasurementId(),
 			now: () => performance.now(),
 			sleep: (ms, signal) => wait(ms, undefined, { signal }),
 			signal: stop.signal,
@@ -109,8 +109,7 @@ async function main(args: string[]): Promise<number> {
 		console.log("");
 		console.log(`Still in the notes: ${report.leftovers.join(", ")}. Delete them in the app, or run measure.ts again: it deletes them first.`);
 	}
-	console.log("");
-	console.log("Close this cmd window now: the token typed at its prompt stays in its history (F7) until then.");
+	remindToCloseWindow();
 	return failed.length === 0 && report.leftovers.length === 0 && !report.interrupted ? 0 : 1;
 }
 

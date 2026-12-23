@@ -61,6 +61,10 @@ function parseCase(raw: string, line: number): GoldenCase {
 	if (!isText(kind)) {
 		throw new GoldenError(`Line ${line}: "kind" must be a non-empty text, such as "meaning" or "exact".`);
 	}
+	// The table's total row is "All", so a kind of that name would print two rows by that name.
+	if (kind === "All") {
+		throw new GoldenError(`Line ${line}: "kind" can't be "All", the name of the table's total row.`);
+	}
 	return { line, query, expected: [...paths], kind };
 }
 

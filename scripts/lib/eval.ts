@@ -80,7 +80,7 @@ export async function runEval(client: Client, cases: readonly GoldenCase[]): Pro
 	const ideas = [...notes].filter(isMeasurementIdea);
 	if (ideas.length > 0) {
 		throw new Error(
-			`A measurement idea is in the notes (${ideas.join(", ")}): measure.ts is running, or it stopped before cleaning up. Let it finish, or run it again to clean up, then run the eval.`,
+			`A measurement idea is in the notes (${ideas.join(", ")}). If measure.ts is running, let it finish. If it stopped before cleaning up, delete the idea in the app, or run measure.ts again, which deletes it before it measures. Then run the eval.`,
 		);
 	}
 	const missing = cases.flatMap((golden) => golden.expected.filter((path) => !notes.has(path)).map((path) => `Line ${golden.line} expects ${path}, which isn't a note.`));
@@ -99,7 +99,7 @@ export async function runEval(client: Client, cases: readonly GoldenCase[]): Pro
 		const idea = paths.find(isMeasurementIdea);
 		if (idea !== undefined) {
 			throw new Error(
-				`A measurement idea is still in search (${idea}): Vectorize takes minutes to drop a deleted note (spec §3). Wait a few minutes, then run the eval again.`,
+				`A measurement idea is still in search (${idea}): Vectorize takes minutes to drop a deleted note (spec §3). Wait a few minutes, then run the eval again. If it's still there after 15 minutes, spec §10 ("A measurement idea deleted right after its save") says how to remove it.`,
 			);
 		}
 		results.push({ golden, paths, ...scoreCase(golden.expected, paths) });
