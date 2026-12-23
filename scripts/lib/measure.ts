@@ -22,9 +22,9 @@ const LIMIT_MS = 15 * 60_000;
 const POLL_LIMIT = 10;
 
 /**
- * How long a run takes, in minutes, for the warning before the runs. On 2026-12-23 a run took 4 to 6
- * minutes (spec §11.2); in PR 3's test it would have taken about 10, with up to 4 until the idea showed
- * and about 6 until it was gone (spec §3). The warning gives the whole range: it says how long to keep
+ * How long a run takes, in minutes, for the warning before the runs. On 2026-12-23 a run took about 4
+ * at the median and about 6 at most (spec §11.2); in PR 3's test it would have taken about 10, with up
+ * to 4 until the idea showed and about 6 until it was gone (spec §3). The warning gives the whole range: it says how long to keep
  * the computer awake, and erring short is worse.
  */
 const RUN_MINUTES = { least: 4, most: 10 };

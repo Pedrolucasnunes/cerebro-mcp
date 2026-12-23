@@ -8,7 +8,8 @@ import { RequestError } from "./tools.ts";
  * - Pinned to the 2026-07-28 protocol, every request names its method and tool in the Mcp-Method
  *   and Mcp-Name headers, which logs can group requests by.
  * - `name` goes in the User-Agent header too, so a script's requests can be told apart from Claude's.
- * - Every request goes through `explainFailures`, so one the network fails, or that gets a 404, says why.
+ * - Every request goes through `explainFailures`, which names the network error's code when the network
+ *   fails before the Worker answers, and says what a 404 means.
  * - `fetch` stands in for the network in tests; the scripts leave it out.
  */
 export async function connect(origin: string, token: string, name: string, fetch?: FetchLike): Promise<Client> {
