@@ -121,6 +121,16 @@ describe("runMeasure", () => {
 		return vectorize.calls.filter((call) => call.method === "query").length;
 	}
 
+	/**
+	 * Watches the tool calls, and gives a function that returns the path of each read_note call. The
+	 * cleanup after the runs reads a note before deleting it, while a run deletes its idea without reading
+	 * it. So when nothing was read, the run deleted its idea itself, even where the commits look the same.
+	 */
+	function watchReads(): () => unknown[] {
+		const callTool = vi.spyOn(connected(), "callTool");
+		return () => callTool.mock.calls.filter(([params]) => params.name === "read_note").map(([params]) => params.arguments?.path);
+	}
+
 	// The MCP client checks a result against search_notes' outputSchema only once it has the tools (ADR 013).
 	it("lists the tools first, then searches for the run's text: once to time it, then every 3 s for up to ten notes", async () => {
 		const listTools = vi.spyOn(connected(), "listTools");
@@ -183,6 +193,7 @@ describe("runMeasure", () => {
 		// GitHub's push never comes, and each wait takes 5 minutes, so the test makes few searches.
 		waitsBeforePush = Infinity;
 		waitTakes = 5 * 60_000;
+		const notesRead = watchReads();
 
 		const report = await measure(1);
 
@@ -192,6 +203,8 @@ describe("runMeasure", () => {
 		expect(searchesMade()).toBe(5);
 		const [path = ""] = pathsCommitted();
 		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
+		// The run deleted its idea itself, not the cleanup after the runs.
+		expect(notesRead()).toEqual([]);
 	});
 
 	it("gives a run up when search still shows its idea 15 minutes after the delete", async () => {
@@ -202,16 +215,20 @@ describe("runMeasure", () => {
 				waitTakes = 5 * 60_000;
 			}
 		};
+		const notesRead = watchReads();
 
 		const report = await measure(1);
 
 		expect(report.runs).toEqual([{ run: 1, searchMs: 100, writeMs: 100, searchableMs: 6300, failure: "still in search 15 min after delete_note" }]);
 		// The idea is out of the notes: only search lags behind.
 		expect(report.leftovers).toEqual([]);
+		// The run deleted its idea itself, not the cleanup after the runs.
+		expect(notesRead()).toEqual([]);
 	});
 
 	it("stops at Ctrl+C during a wait, after deleting the idea it wrote", async () => {
 		onWait = () => controller.abort();
+		const notesRead = watchReads();
 
 		const report = await measure(3);
 
@@ -219,12 +236,14 @@ describe("runMeasure", () => {
 		const [path = ""] = pathsCommitted();
 		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
 		expect(pending.size).toBe(0);
+		// The run deleted its idea itself, not the cleanup after the runs.
+		expect(notesRead()).toEqual([]);
 	});
 
 	// The save gets no signal, so its answer always says which idea there is to delete.
 	it("deletes the idea when Ctrl+C comes during its save", async () => {
 		github.beforeWrite = () => controller.abort();
-		const callTool = vi.spyOn(connected(), "callTool");
+		const notesRead = watchReads();
 
 		const report = await measure(3);
 
@@ -232,9 +251,8 @@ describe("runMeasure", () => {
 		const [path = ""] = pathsCommitted();
 		expect(commitsMade()).toEqual([`save_idea: ${path}`, `delete_note: ${path}`]);
 		expect(pending.size).toBe(0);
-		// The run deleted the idea itself. The cleanup after the runs would leave the same commits, but it
-		// reads a note before deleting it.
-		expect(callTool.mock.calls.filter(([params]) => params.name === "read_note")).toEqual([]);
+		// The run deleted its idea itself, not the cleanup after the runs.
+		expect(notesRead()).toEqual([]);
 	});
 
 	it("deletes the idea just once when Ctrl+C comes during its delete", async () => {
