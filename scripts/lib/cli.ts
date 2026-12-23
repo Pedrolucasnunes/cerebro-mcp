@@ -31,14 +31,13 @@ export function remindToCloseWindow(): void {
 	console.log("When you're done in this window, close it: a token typed at its prompt (set /p) stays in its history (F7) until then.");
 }
 
-/** Connects to the Worker at `origin` as `name`, or gives undefined with what to check printed. */
+/** Connects to the Worker at `origin` as `name`, or gives undefined with why it couldn't printed. */
 export async function connectOrExplain(origin: string, token: string, name: string): Promise<Client | undefined> {
 	try {
 		return await connect(origin, token, name);
 	} catch (error) {
+		// messageOf says why: the network's error code, or what the Worker's 404 means (connect.ts).
 		console.log(`Couldn't connect to ${origin}/mcp: ${messageOf(error)}`);
-		// The Worker answers 404 to a wrong token, as if the route didn't exist (NFR1).
-		console.log("A 404 means a wrong URL, or a CEREBRO_MCP_TOKEN that isn't the MCP_TOKEN set with `npx wrangler secret put MCP_TOKEN`.");
 		return undefined;
 	}
 }

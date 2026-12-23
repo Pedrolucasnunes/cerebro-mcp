@@ -7,6 +7,12 @@ import type { CallToolResult, Client } from "@modelcontextprotocol/client";
 /** A tool answered with an error. The message is the tool's own. */
 export class ToolError extends Error {}
 
+/**
+ * A request to the Worker failed, and the message says why (connect.ts): the network's error code, or
+ * what a 404 means. The MCP SDK's own errors around it can hide that, so messageOf looks for it first.
+ */
+export class RequestError extends Error {}
+
 /** Calls tool `name` with `args` and gives the text of its answer, or throws ToolError when it failed. */
 export async function callTool(client: Client, name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
 	const result = await client.callTool({ name, arguments: args }, { signal });
@@ -55,8 +61,14 @@ export async function searchPaths(client: Client, query: string, limit?: number,
 	return structured.results.map((note) => note.path);
 }
 
-/** What an error says, for a message on the terminal. */
+/** What an error says, for a message on the terminal, or why a request failed when one did underneath it. */
 export function messageOf(error: unknown): string {
+	// The SDK keeps the error that made a request fail as the cause of its own, which says less.
+	for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {
+		if (cause instanceof RequestError) {
+			return cause.message;
+		}
+	}
 	return error instanceof Error ? error.message : String(error);
 }
 
