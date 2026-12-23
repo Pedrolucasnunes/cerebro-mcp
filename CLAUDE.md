@@ -38,6 +38,7 @@ Don't add a "Generated with Claude Code" line to the description.
 - Never in the repo, a PR, a log or a command argument. Local values go in `.dev.vars`, which is gitignored.
 - I set production secrets myself with `npx wrangler secret put <NAME>`. Never ask me to paste one in the chat.
 - Never log request headers or URLs: the `Authorization` header carries the MCP token, and NFR7 keeps URLs out of logs too.
+- `~/.config/cerebro/` holds my private golden set (spec §11.1). No agent reads anything in it, or runs `scripts/eval.ts`, not even as a smoke test: the eval reads the golden set before it connects. Only I run the eval.
 
 ## Conventions
 
@@ -57,7 +58,7 @@ Don't add a "Generated with Claude Code" line to the description.
 | `npx wrangler dev` | Local server, reading `.dev.vars` |
 | `node scripts/setup.mjs` | Creates the Vectorize index if it's missing (or, when your login can't, prints how to create it with a temporary API token), lists the secrets the Worker still lacks, and prints the steps to do by hand (safe to re-run) |
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |
-| `node scripts/eval.ts <worker URL>` | Runs my private golden set (`~/.config/cerebro/golden.jsonl`) through `search_notes` and prints recall@5 and MRR per kind, then the misses, which stay on the terminal (spec §11.1). The token comes from `CEREBRO_MCP_TOKEN` |
+| `node scripts/eval.ts <worker URL>` | Only I run it (see Secrets). Runs my private golden set (`~/.config/cerebro/golden.jsonl`) through `search_notes` and prints recall@5 and MRR per kind, then the misses, which stay on the terminal (spec §11.1). The token comes from `CEREBRO_MCP_TOKEN` |
 | `node scripts/measure.ts <worker URL> [--runs N]` | Times a write, a search, and search catching up after a write and after a delete: about 9 minutes a run, 10 runs by default (spec §11.2). It writes ideas to the notes and deletes them. The token comes from `CEREBRO_MCP_TOKEN` |
 
 Deploys run in CI when a PR is merged into `main`.
