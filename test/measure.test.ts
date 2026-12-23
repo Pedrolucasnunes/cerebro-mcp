@@ -2,7 +2,7 @@ import type { Client } from "@modelcontextprotocol/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connect } from "../scripts/lib/connect.ts";
 import { MEASUREMENT_SENTENCE, MEASUREMENT_SLUG, MEASUREMENT_TITLE, ideaNote, ideaText, ideaTitle, isMeasurementIdea } from "../scripts/lib/marker.ts";
-import { type MeasureReport, type RunResult, formatTimes, runMeasure } from "../scripts/lib/measure.ts";
+import { type MeasureReport, type RunResult, expectedDuration, formatTimes, runMeasure } from "../scripts/lib/measure.ts";
 import { savedPath } from "../scripts/lib/tools.ts";
 import type { Env } from "../src/env";
 import { FakeAi, QUERY_VECTOR } from "./helpers/fake-ai";
@@ -356,5 +356,14 @@ describe("formatTimes", () => {
 
 	it("shows a dash for a metric no run measured", () => {
 		expect(formatTimes([{ run: 1, searchMs: 400, failure: "save_idea failed: GitHub answered 500" }])).toContain("| Write | 0 | — | — | — |");
+	});
+});
+
+// The warning before the runs says how long to keep the computer awake (spec §11.2).
+describe("expectedDuration", () => {
+	it("gives 4 to 10 minutes a run, with an hour or more in hours and minutes", () => {
+		expect(expectedDuration(10)).toBe("40 minutes to about 1h40");
+		expect(expectedDuration(6)).toBe("24 minutes to about 1h00");
+		expect(expectedDuration(1)).toBe("4 minutes to about 10 minutes");
 	});
 });
