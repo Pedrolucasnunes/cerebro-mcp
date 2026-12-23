@@ -333,7 +333,7 @@ describe("runMeasure", () => {
 });
 
 describe("formatTimes", () => {
-	// Search and Write take under a second, so they're in whole milliseconds; the waits for search take
+	// Search and Write take seconds at most, so they're in whole milliseconds; the waits for search take
 	// minutes, so they're in seconds with one decimal.
 	it("gives spec §11.2's metrics in its order, each with p50, p90 and the maximum of the runs that measured it", () => {
 		const runs: RunResult[] = [

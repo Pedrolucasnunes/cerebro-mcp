@@ -8,7 +8,7 @@ import { RequestError } from "./tools.ts";
  * - Pinned to the 2026-07-28 protocol, every request names its method and tool in the Mcp-Method
  *   and Mcp-Name headers, which logs can group requests by.
  * - `name` goes in the User-Agent header too, so a script's requests can be told apart from Claude's.
- * - Every request goes through `explainFailures`, so a failed one says why.
+ * - Every request goes through `explainFailures`, so one the network fails, or that gets a 404, says why.
  * - `fetch` stands in for the network in tests; the scripts leave it out.
  */
 export async function connect(origin: string, token: string, name: string, fetch?: FetchLike): Promise<Client> {
@@ -24,10 +24,13 @@ export async function connect(origin: string, token: string, name: string, fetch
 /**
  * `fetch`, or the global one, with a RequestError that says why a request failed, where the SDK's own
  * errors don't (spec §11.1):
- * - The network failed: Node's fetch says only "fetch failed", and keeps the error code in its cause.
+ * - The network failed before the Worker answered: Node's fetch says only "fetch failed", and keeps the
+ *   error code in its cause.
  * - The Worker answered 404, as it does to a wrong token and to a URL it doesn't serve (NFR1). The SDK
  *   takes a 404 to its version probe for a server too old to know it, and then doesn't mention the 404.
- * Any other failure goes on as it is.
+ * Anything else keeps the SDK's words: any other status, an abort (by Ctrl+C or by the SDK's timeout),
+ * and a failure after the answer's headers arrive, such as a connection cut while its body streams,
+ * which this wrapper doesn't see.
  */
 function explainFailures(fetch?: FetchLike): FetchLike {
 	return async (url, init) => {
@@ -54,8 +57,8 @@ function explainFailures(fetch?: FetchLike): FetchLike {
  * The code of the network error that made a fetch fail, such as ENOTFOUND for a host name that doesn't
  * exist, or undefined when there's none. The Fetch standard rejects with a TypeError when the network
  * fails, and Node's keeps the reason in its cause: an error with a code, or, for localhost, which has two
- * addresses, an AggregateError with one. Any other rejection isn't the network's. An abort rejects with
- * its reason: Ctrl+C's has no code, and the SDK's timeout has one of its own, REQUEST_TIMEOUT.
+ * addresses, an AggregateError with one. Any other rejection isn't the network's, such as an abort, by
+ * Ctrl+C or by the SDK's timeout, which rejects with an AbortError.
  */
 function networkCodeOf(error: unknown): string | undefined {
 	if (!(error instanceof TypeError)) {

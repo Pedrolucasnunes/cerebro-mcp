@@ -36,7 +36,7 @@ export async function connectOrExplain(origin: string, token: string, name: stri
 	try {
 		return await connect(origin, token, name);
 	} catch (error) {
-		// messageOf says why: the network's error code, or what the Worker's 404 means (connect.ts).
+		// When the network or a 404 made it fail, messageOf says so (connect.ts); otherwise, the SDK's words.
 		console.log(`Couldn't connect to ${origin}/mcp: ${messageOf(error)}`);
 		return undefined;
 	}

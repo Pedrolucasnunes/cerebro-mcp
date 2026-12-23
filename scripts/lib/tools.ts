@@ -61,7 +61,12 @@ export async function searchPaths(client: Client, query: string, limit?: number,
 	return structured.results.map((note) => note.path);
 }
 
-/** What an error says, for a message on the terminal, or why a request failed when one did underneath it. */
+/**
+ * What an error says, for a message on the terminal, or why a request failed when one did underneath it.
+ * That drops the words of the errors around a RequestError, so code that adds context to an error puts
+ * `messageOf(error)` in its own message, as `labeled` does in measure.ts, rather than passing the error
+ * as its cause.
+ */
 export function messageOf(error: unknown): string {
 	// The SDK keeps the error that made a request fail as the cause of its own, which says less.
 	for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {

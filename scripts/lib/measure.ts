@@ -105,7 +105,7 @@ export async function runMeasure(options: MeasureOptions): Promise<MeasureReport
 
 /**
  * The spec §11.2 table: for each metric, in the spec's order, how many runs measured it, then p50, p90
- * and the maximum. Search and Write take under a second, so they're in whole milliseconds; the waits
+ * and the maximum. Search and Write take seconds at most, so they're in whole milliseconds; the waits
  * for search take minutes, so they're in seconds with one decimal.
  */
 export function formatTimes(runs: readonly RunResult[]): string {
@@ -264,7 +264,7 @@ async function labeled<T>(tool: string, call: Promise<T>): Promise<T> {
 	}
 }
 
-/** A time under a second, in whole milliseconds. */
+/** A response time, for Search and Write, in whole milliseconds. */
 function inMs(ms: number): string {
 	return `${Math.round(ms)} ms`;
 }
