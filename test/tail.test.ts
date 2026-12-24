@@ -193,10 +193,17 @@ describe("TailReader", () => {
 		expect(lines.slice(1)).toEqual(['wrangler: "Unable to reconnect to the tail for cerebro-mcp after 5 attempts."']);
 	});
 
+	// If a new version of wrangler printed each event on one line, showing that line would show every header.
+	it("prints no other line it doesn't know", () => {
+		const { lines } = read(`Something wrangler says\n${JSON.stringify(tailEvent())}\n`);
+
+		expect(lines).toEqual([]);
+	});
+
 	it.each([
 		["isn't JSON", '{\n    "ip": "203.0.113.7", PRIVATE\n}\n'],
 		["has no CPU time", printed(tailEvent({}, { cpuTime: undefined }))],
-		["has no duration", printed(tailEvent({}, { wallTime: undefined }))],
+		["has no duration", printed(tailEvent({}, { wallTime: null }))],
 		["has no start time", printed(tailEvent({}, { eventTimestamp: null }))],
 		// A date can't be over 8.64e15 ms from 1970, and showing one that is throws: it would end the script without its tables.
 		["starts at an impossible date", printed(tailEvent({}, { eventTimestamp: 1.8e18 }))],

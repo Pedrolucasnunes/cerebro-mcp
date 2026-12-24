@@ -55,7 +55,10 @@ interface TailEventRequest {
 	cf?: { colo?: unknown };
 }
 
-/** Over this much CPU time, a request is over the Free plan's limit (spec §10). */
+/**
+ * Over this much CPU time, a request is over the Free plan's limit (spec §10). The tail gives whole
+ * milliseconds. If it rounds down, as the docs say Workers Logs does, a 10 can be a little over too.
+ */
 const CPU_LIMIT_MS = 10;
 /** Over this long, a request is one of spec §10's "Minutes-long requests". */
 const LONG_MS = 60_000;
@@ -94,7 +97,9 @@ export class TailReader {
 			return cutShort ? [UNREADABLE] : [];
 		}
 		if (this.eventLines === undefined) {
-			return [];
+			// Between events, only the error wrangler ends with is shown, and it comes as a JSON string. An event
+			// has no line that starts with a quote: the ones inside are indented.
+			return text.startsWith('"') ? [`wrangler: ${printable(text)}`] : [];
 		}
 		this.eventLines.push(text);
 		if (text !== "}") {
@@ -133,6 +138,10 @@ function toRequest(event: TailEvent, request: TailEventRequest): TailedRequest |
 	const { eventTimestamp: start, cpuTime: cpuMs, wallTime: wallMs } = event;
 	const url = typeof request.url === "string" && URL.canParse(request.url) ? new URL(request.url) : undefined;
 	if (typeof start !== "number" || typeof cpuMs !== "number" || typeof wallMs !== "number" || url === undefined) {
+		return undefined;
+	}
+	// Showing an impossible date throws, which would end the script without its tables.
+	if (Number.isNaN(new Date(start + wallMs).getTime())) {
 		return undefined;
 	}
 	const headers = request.headers ?? {};
@@ -205,12 +214,18 @@ export function formatReport(requests: readonly TailedRequest[]): string {
 	].join("\n\n");
 }
 
-/** How many requests there were, and from when to when: Metrics counts them too, so the two can be compared. */
+/**
+ * How many requests there were, and from when to when. The tail misses the ones that come while its
+ * connection is down, and the tables can't show that. Metrics counts every request, so the two numbers can.
+ */
 function formatPeriod(requests: readonly TailedRequest[]): string {
 	const from = localTime(Math.min(...requests.map((request) => request.start)));
 	const to = localTime(Math.max(...requests.map((request) => request.start + request.wallMs)));
 	const seconds = "2026-12-24 10:02:12".length;
-	return `${requests.length} ${requests.length === 1 ? "request" : "requests"}, from ${from.slice(0, seconds)} to ${to.slice(0, seconds)}.`;
+	return (
+		`${requests.length} ${requests.length === 1 ? "request" : "requests"}, from ${from.slice(0, seconds)} to ${to.slice(0, seconds)}. ` +
+		"The tail can miss some: compare the number with Metrics, for the same period."
+	);
 }
 
 /** What puts requests in the same row: a table's first columns, and a request's cell in each. */

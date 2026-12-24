@@ -11,7 +11,7 @@ PR 3's manual test left two questions in spec §10:
 - which requests go over the Free plan's 10 ms of CPU;
 - whether the requests that last minutes are `subscriptions/listen`.
 
-Metrics can't answer them, since it shows quantiles of all the requests together.
+Metrics can't answer them. It shows quantiles, which filters can narrow by data center or status, for example, but its docs name no filter by path or by header.
 
 On 2026-12-24 I ran `npx wrangler tail cerebro-mcp --format json` and asked the Claude app to list the notes. Each request came with its CPU time and its duration, and its `Mcp-Method` and `Mcp-Name` headers said what it was:
 
@@ -41,15 +41,19 @@ Invocation logs, traces and Issues stay off.
 
 - **Invocation logs on for a few days:** they'd cover real use, not just a session. But Cloudflare would keep each request's URL and headers for up to 7 days, and its docs warn that "Logs can retain client IP addresses in headers such as `cf-connecting-ip`". It would be an exception to NFR7, with one PR to turn them on and another to turn them off.
 - **The tail in a file, read afterwards:** the same data, but with every header and my IP address on disk until I delete it.
-- **Traces:** they have each request's CPU time, but also its full URL. None of the attributes in the docs is an MCP header, so they wouldn't say which tool ran.
+- **Traces:** they have each request's CPU time, but also its full URL. None of their automatic attributes is an MCP header, so naming the tool would take a custom span in `src/`.
 - **A `console.log` of our own with the time a request took:** in a deployed Worker, the clock moves only "after I/O occurs", so it can't measure CPU.
-- **Metrics:** nothing to build, but it doesn't say which request is which.
+- **Metrics alone:** nothing to build, but it doesn't say which request is which. Its "Cold starts" panel, which "counts invocations that started a new isolate", can still confirm what the session shows.
 
 ## Consequences
 
-- The tail leaves nothing at Cloudflare: "Real-time logs does not store Workers Logs". It uses my `wrangler login`, so there's no new secret.
+- Cloudflare stores nothing of the requests: "Real-time logs does not store Workers Logs". The script uses my `wrangler login`, so there's no new secret.
 - It sees only what happens while it runs, and closing the window before the tables loses what it saw.
-- It can miss requests. If the connection drops, wrangler warns and reconnects, and the requests in between are lost. With a lot of traffic, Cloudflare leaves some out, and the script says so. The number of requests can be compared with Metrics' for the same period.
+- It can miss requests, so their number is worth comparing with Metrics' for the same period:
+  - While the connection is down, it sees none. Wrangler warns and tries to reconnect 5 times, waiting 1, 2, 4, 8 and 16 seconds, and then gives up. The script prints the tables of what came before and ends with an error.
+  - With a lot of traffic, Cloudflare leaves some out, and the script says so.
+- A client on a 2025 protocol sends neither `Mcp-Method` nor `Mcp-Name`, so all its calls share one row, with both cells blank.
+- The times are whole milliseconds. If the tail rounds them down, as the docs say Workers Logs does, a request shown at 10 ms can be a little over, and the table of the ones over 10 leaves it out.
 - A session has a few calls of each kind: enough to see a pattern, not for a reliable percentile.
 - It depends on how wrangler 4.168.0 lays out the events it prints. One it can't read gets a warning, without its content.
 - If PR 5c happens, the same script checks its before and after.

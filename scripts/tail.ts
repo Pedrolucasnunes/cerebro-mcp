@@ -63,7 +63,7 @@ async function main(): Promise<number> {
 	console.log("");
 	if (stoppedBy === "Ctrl+C") {
 		// The terminal sends Ctrl+C to wrangler too, so there's only its end to wait for.
-		console.log("Closing the tail.");
+		console.log("Closing the tail. A request that's still open, such as a stream, isn't in the tables.");
 		await Promise.race([ended, wait(END_WAIT_MS, undefined, { ref: false })]);
 		// Let go of wrangler if it's still there: otherwise, this would wait for it to end before ending.
 		tail.stdout.destroy();
