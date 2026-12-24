@@ -186,10 +186,21 @@ describe("TailReader", () => {
 		expect(lines).toEqual(["Cloudflare is leaving requests out of the tail: too many at once. The tables will miss them."]);
 	});
 
+	// Losing the connection for good is the likely one, and it ends the session: without this, nothing would say why.
+	it("shows the error wrangler ends with, which it prints as a JSON string", () => {
+		const { lines } = read(`${printed(tailEvent())}"Unable to reconnect to the tail for cerebro-mcp after 5 attempts."\n`);
+
+		expect(lines.slice(1)).toEqual(['wrangler: "Unable to reconnect to the tail for cerebro-mcp after 5 attempts."']);
+	});
+
 	it.each([
 		["isn't JSON", '{\n    "ip": "203.0.113.7", PRIVATE\n}\n'],
 		["has no CPU time", printed(tailEvent({}, { cpuTime: undefined }))],
+		["has no duration", printed(tailEvent({}, { wallTime: undefined }))],
 		["has no start time", printed(tailEvent({}, { eventTimestamp: null }))],
+		// A date can't be over 8.64e15 ms from 1970, and showing one that is throws: it would end the script without its tables.
+		["starts at an impossible date", printed(tailEvent({}, { eventTimestamp: 1.8e18 }))],
+		["ends at an impossible date", printed(tailEvent({}, { wallTime: 1e16 }))],
 		["has a URL that isn't one", printed(tailEvent({}, { event: { request: { url: "PRIVATE", method: "POST", headers: {} } } }))],
 		["was cut short by the next one", `{\n    "ip": "203.0.113.7",\n${printed(tailEvent({}, { event: null }))}`],
 	])("says so, without showing it, when an event %s, and goes on to the next", (_, broken) => {
@@ -202,13 +213,13 @@ describe("TailReader", () => {
 
 	// The Worker's URL is public, so anyone can choose what these headers say. An escape sequence in one
 	// could clear the screen or rewrite the lines above it.
-	it("prints no control character a client sent", () => {
-		const { reader, lines } = read(printed(tailEvent({ "user-agent": "a\u001b[2Jb\u009bc", "mcp-name": "x\ny" })));
-		const output = [...lines, formatReport(reader.requests)].join("\n");
+	it("prints no control character a client sent, in any of the four headers it shows", () => {
+		const { reader, lines } = read(
+			printed(tailEvent({ "mcp-method": "a\u001b[2J", "mcp-name": "b\nc", "mcp-protocol-version": "d\u009b2J", "user-agent": "e\u001b[2Jf" })),
+		);
 
-		expect(lines[0]).toContain("  a?[2Jb?c  ");
-		expect(output).toContain("x?y");
-		expect(output).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
+		expect(lines[0]).toContain("  POST /mcp a?[2J b?c  d?2J  e?[2Jf  auth");
+		expect(formatReport(reader.requests)).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
 	});
 });
 
@@ -216,12 +227,15 @@ describe("formatReport", () => {
 	it("says how many requests it saw, and when, to compare with Metrics", () => {
 		const report = formatReport([
 			request({ start: DAY + 10 * HOUR + 5 * SECOND }),
-			// Longer than the next one, so the last request to start isn't the last to end.
+			// Longer than the one above, so the last request to start isn't the last to end.
 			request({ start: DAY + 10 * HOUR, wallMs: 90 * SECOND }),
 		]);
+		const compare = "The tail can miss some: compare the number with Metrics, for the same period.";
 
-		expect(report.split("\n")[0]).toBe("2 requests, from 2026-12-24 10:00:00 to 2026-12-24 10:01:30.");
-		expect(formatReport([request({ wallMs: 2 * SECOND })]).split("\n")[0]).toBe("1 request, from 2026-12-24 10:00:00 to 2026-12-24 10:00:02.");
+		expect(report.split("\n")[0]).toBe(`2 requests, from 2026-12-24 10:00:00 to 2026-12-24 10:01:30. ${compare}`);
+		expect(formatReport([request({ wallMs: 2 * SECOND })]).split("\n")[0]).toBe(
+			`1 request, from 2026-12-24 10:00:00 to 2026-12-24 10:00:02. ${compare}`,
+		);
 	});
 
 	it("gives each kind of request's count, minimum, median and maximum CPU, by path, method and tool", () => {
@@ -275,6 +289,29 @@ describe("formatReport", () => {
 				"| POST | subscriptions/listen | 2026-07-28 | other-client/2 | canceled | 1 | 61.0 s | 61.0 s | 61.0 s |",
 			].join("\n"),
 		);
+	});
+
+	// This table says whether they're `subscriptions/listen`, and whose, so each of these has to count.
+	it("gives them a row each when any one of those differs", () => {
+		const long = { mcpMethod: "subscriptions/listen", mcpName: "", wallMs: 61_000 };
+		const report = formatReport([
+			request(long),
+			request({ ...long, method: "GET" }),
+			request({ ...long, mcpMethod: "" }),
+			request({ ...long, protocolVersion: "2025-11-25" }),
+			request({ ...long, userAgent: "other-client/2" }),
+			request({ ...long, outcome: "canceled" }),
+		]);
+		const time = "1 | 61.0 s | 61.0 s | 61.0 s";
+
+		expect(section(report, "Over 60 seconds").split("\n").slice(2)).toEqual([
+			`| GET | subscriptions/listen | 2026-07-28 | example-client/1.0 | ok | ${time} |`,
+			`| POST |  | 2026-07-28 | example-client/1.0 | ok | ${time} |`,
+			`| POST | subscriptions/listen | 2025-11-25 | example-client/1.0 | ok | ${time} |`,
+			`| POST | subscriptions/listen | 2026-07-28 | example-client/1.0 | canceled | ${time} |`,
+			`| POST | subscriptions/listen | 2026-07-28 | example-client/1.0 | ok | ${time} |`,
+			`| POST | subscriptions/listen | 2026-07-28 | other-client/2 | ok | ${time} |`,
+		]);
 	});
 
 	it("says so when no request is over a limit", () => {
@@ -332,8 +369,10 @@ describe("formatReport", () => {
 			const report = formatReport([
 				request({ start: DAY, cpuMs: 41 }),
 				request({ start: DAY + SECOND, mcpMethod: "subscriptions/listen", mcpName: "", wallMs: 5 * MINUTE }),
+				// It starts after the stream and ends long before it.
+				request({ start: DAY + 2 * SECOND, mcpName: "read_note", cpuMs: 7 }),
 				// 12 minutes after the last request started, but 7 after the stream ended.
-				request({ start: DAY + SECOND + 12 * MINUTE, cpuMs: 8 }),
+				request({ start: DAY + 2 * SECOND + 12 * MINUTE, cpuMs: 8 }),
 			]);
 
 			expect(row(report, "list_notes")).toBe("IAD 41 8");
