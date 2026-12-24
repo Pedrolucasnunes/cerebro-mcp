@@ -20,7 +20,7 @@ The measurement has to write to the real notes. Those writes mustn't stay in the
 ## Decision
 
 **Both scripts** connect to the live Worker with the official MCP client and the token from `CEREBRO_MCP_TOKEN`, and they list the tools first (ADR 013).
-- They're pinned to the 2026-07-28 protocol, so every request names its method and tool in the `Mcp-Method` and `Mcp-Name` headers, which the logs of PR 5b's measurement window can group by.
+- They're pinned to the 2026-07-28 protocol, so every request names its method and tool in the `Mcp-Method` and `Mcp-Name` headers, which `scripts/tail.ts` groups by (ADR 016).
 - They send their own `User-Agent`, `cerebro-eval` or `cerebro-measure`, so their requests can be told apart from the Claude app's.
 
 **The golden set's `expected`** is a note's path, or a list of paths when more than one note answers the question.

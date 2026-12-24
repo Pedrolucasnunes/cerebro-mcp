@@ -60,6 +60,7 @@ Don't add a "Generated with Claude Code" line to the description.
 | `node scripts/reindex.mjs <worker URL>` | Asks for `ADMIN_SECRET` at a prompt, then calls `/admin/reindex` page by page until it's done (safe to re-run) |
 | `node scripts/eval.ts <worker URL>` | Only I run it (see Secrets). Runs my private golden set (`~/.config/cerebro/golden.jsonl`) through `search_notes` and prints recall@5 and MRR per kind, then the misses, which stay on the terminal (spec §11.1). The token comes from `CEREBRO_MCP_TOKEN` |
 | `node scripts/measure.ts <worker URL> [--runs N]` | Times a write, a search, and search catching up after a write and after a delete: 4 to 10 minutes a run, 10 runs by default, so 40 minutes to about 1h40 (spec §11.2). It writes ideas to the notes and deletes them. The token comes from `CEREBRO_MCP_TOKEN` |
+| `node scripts/tail.ts` | Shows each request the live Worker gets while it runs, with its CPU time and duration, from `wrangler tail`, and prints tables of them on Ctrl+C (spec §10). It keeps a fixed list of fields, only in memory (ADR 016), and uses your `wrangler login` |
 
 Deploys run in CI when a PR is merged into `main`.
 
