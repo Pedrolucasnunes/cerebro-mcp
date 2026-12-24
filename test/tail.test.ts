@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { TailReader, type TailedRequest, formatReport } from "../scripts/lib/tail.ts";
 
-/** Midnight on the day of the requests below. workerd runs in UTC, so the times they show are UTC too. */
-const DAY = Date.UTC(2026, 11, 24);
+/**
+ * Midnight on the day of the requests below, in the computer's own time zone: that's the one the script
+ * shows, and it changes from one computer to the next (it's UTC in CI).
+ */
+const DAY = new Date(2026, 11, 24).getTime();
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
