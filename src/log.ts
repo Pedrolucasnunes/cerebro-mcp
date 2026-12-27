@@ -2,9 +2,10 @@
  * What the Worker logs: only indexing problems, each as one object, so Workers Logs (Workers →
  * cerebro-mcp → Logs) can filter on its fields. The MCP route logs nothing (spec §7).
  *
- * Logs never hold note content, secrets or request URLs (NFR7). These functions are the only place
- * that logs, and they take only an event's name, a note's path, a step, a count, and a reason this
- * code wrote itself.
+ * Our code never logs note content, secrets, or a request's URL or headers (NFR7): these functions
+ * are the only place that logs, and they take only an event's name, a note's path, a step, a count,
+ * and a reason this code wrote itself. Cloudflare still adds the request's URL to every event, so a
+ * route that logs can't have anything private in its URL (spec §7).
  */
 
 /** The steps of indexing a note (spec §5.2), named in `index_failed`. */

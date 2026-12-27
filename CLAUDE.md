@@ -37,7 +37,7 @@ Don't add a "Generated with Claude Code" line to the description.
 
 - Never in the repo, a PR, a log or a command argument. Local values go in `.dev.vars`, which is gitignored.
 - I set production secrets myself with `npx wrangler secret put <NAME>`. Never ask me to paste one in the chat.
-- Never log request headers or URLs: the `Authorization` header carries the MCP token, and NFR7 keeps URLs out of logs too.
+- Never log request headers or URLs: the `Authorization` header carries the MCP token. Cloudflare still adds the request's URL to every log event (spec §7), so a route that logs can't have anything private in its URL (NFR7).
 - `~/.config/cerebro/` holds my private golden set (spec §11.1). No agent reads anything in it, or runs `scripts/eval.ts`, not even as a smoke test: the eval reads the golden set before it connects. Only I run the eval.
 
 ## Conventions
