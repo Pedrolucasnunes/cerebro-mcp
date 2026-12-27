@@ -39,7 +39,7 @@ Invocation logs, traces and Issues stay off.
 
 ## Alternatives considered
 
-- **Invocation logs on for a few days:** they'd cover real use, not just a session. But Cloudflare would keep each request's URL and headers for up to 7 days, and its docs warn that "Logs can retain client IP addresses in headers such as `cf-connecting-ip`". It would be an exception to NFR7, with one PR to turn them on and another to turn them off.
+- **Invocation logs on for a few days:** they'd cover real use, not just a session. But Cloudflare would keep each request's URL and headers for up to 7 days, and its docs warn that "Logs can retain client IP addresses in headers such as `cf-connecting-ip`". Today a log event carries the request's URL but no header, and only indexing writes any (spec §7). It would also take one PR to turn them on and another to turn them off.
 - **The tail in a file, read afterwards:** the same data, but with every header and my IP address on disk until I delete it.
 - **Traces:** they have each request's CPU time, but also its full URL. None of their automatic attributes is an MCP header, so naming the tool would take a custom span in `src/`.
 - **A `console.log` of our own with the time a request took:** in a deployed Worker, the clock moves only "after I/O occurs", so it can't measure CPU.
@@ -49,6 +49,7 @@ Invocation logs, traces and Issues stay off.
 
 - Cloudflare stores nothing of the requests: "Real-time logs does not store Workers Logs". The script uses my `wrangler login`, so there's no new secret.
 - It sees only what happens while it runs, and closing the window before the tables loses what it saw.
+- A tail lasts about 6 hours, longer than a session: one created on 2026-12-26 at about 19:04 said it would expire at 01:04. The docs don't say how long it lasts.
 - It can miss requests, so their number is worth comparing with Metrics' for the same period:
   - While the connection is down, it sees none. Wrangler warns and tries to reconnect 5 times, waiting 1, 2, 4, 8 and 16 seconds, and then gives up. The script prints the tables of what came before and ends with an error.
   - With a lot of traffic, Cloudflare leaves some out, and the script says so.
