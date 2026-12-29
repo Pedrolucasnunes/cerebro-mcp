@@ -31,15 +31,15 @@ What we know today, before the deploy:
 
 | Client | With `true` | With `false` |
 |---|---|---|
-| The SDK's client | Opens the stream, if it was asked to follow changes | Doesn't open it. Made to, it sees a clean end at once (`test/listen.test.ts`) |
-| Claude Code | In PR 5b's session, its streams lasted about 240 seconds each, and it opened the next one about 1.5 seconds later. By its own log, it stops for a while after opening it again 5 times | Its log says the stream is "skipped if the server advertises no listChanged capability". **To check:** whether `false` counts as that and, if it doesn't, whether it stops trying |
+| The SDK's client | Opens the stream, if it was asked to follow changes | Doesn't open it. When a test opens the stream anyway, it ends at once, with an answer (`test/listen.test.ts`) |
+| Claude Code | In PR 5b's session, its streams lasted about 240 seconds each, and it opened the next one about 1.5 seconds later. Its docs say that, if the stream keeps closing, it "can wait about six hours before the next try, or stop trying for that connection". By its own log, it does that after opening the stream again 5 times | Its log says the stream is "skipped if the server advertises no listChanged capability". **To check:** whether `false` counts as that and, if it doesn't, whether it stops trying |
 | Claude in the browser | In the same session, it opened 6 streams within an hour | We found nothing that says. **To check:** whether it opens the stream and, if it does, whether it stops trying |
 
 The check is 10 minutes with each client right after the deploy, one at a time, with `scripts/tail.ts` open (spec §12). PR 6 records the result here and in spec §10. If a client goes into a loop, I roll back, and a PR puts `true` back.
 
-- **A conversation that's open during a deploy may keep the old tools until it connects again** (spec §10). That could happen with `true` too, since the notification never came. But Claude Code's log says it fetches the tools again each time it opens the stream, so without the stream that may go too. I don't know if it ever helped: in PR 5b's session, no `tools/list` reached the Worker when Claude Code opened the stream again.
-- **The result will be about the clients of that day.** Anthropic can change them without notice.
+- **A conversation that's open during a deploy may keep the old tools until it connects again** (spec §10). That could happen with `true` too, since the notification never came. But Claude Code's log says it fetches the tools again each time it opens the stream. If it stops opening the stream, it may stop doing that too. I don't know if it ever helped: in PR 5b's session, no `tools/list` reached the Worker when Claude Code opened the stream again.
+- **The result will be about the clients of that day, for 10 minutes each.** Anthropic can change them without notice, and a client can wait hours before the next try. The number of requests in Metrics is what would show a loop later: one of just a request a minute would add 1,440 a day, and Metrics counted 97 in all in the 24 hours before I read it on 2026-12-28 (spec §10.1).
 
 ## Revisit when
 
-A client opens the stream in a loop, requests of minutes show up again, or the tools start to change without a deploy.
+The number of requests in Metrics jumps, which could be a client opening the stream in a loop; requests of minutes show up again; or the tools start to change without a deploy.
