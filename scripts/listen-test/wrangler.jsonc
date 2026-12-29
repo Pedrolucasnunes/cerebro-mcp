@@ -1,10 +1,12 @@
 // The configuration of PR 5c's throwaway Worker (worker.ts). It's a file of its own, so that Worker gets
 // nothing of the real one's: no binding, no var, no secret. The values below are the same as in the real
-// wrangler.jsonc, because the test only says something about the real Worker if the two are alike.
+// wrangler.jsonc, because the test only says something about the real Worker if the two are alike. With
+// the same account, scripts/tail.ts finds this Worker too: it takes the account from the real file.
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
 	"name": "cerebro-listen-test",
 	"main": "worker.ts",
+	"account_id": "ae6e1e9b9bf408a57f4c20d3e2aab788",
 	"compatibility_date": "2026-11-23",
 	"compatibility_flags": ["nodejs_compat"],
 	"observability": {
