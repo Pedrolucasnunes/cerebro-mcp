@@ -474,7 +474,8 @@ describe("POST /github-webhook", () => {
 		});
 	});
 
-	// Logs must never hold note content, secrets or request URLs (PRD, NFR7).
+	// What our code logs must never hold note content, secrets or request URLs (PRD, NFR7). These tests
+	// can't see what Cloudflare adds to each event: the request's URL (spec §7).
 	describe("the logs", () => {
 		const consoleMethods = ["log", "info", "warn", "error", "debug"] as const;
 
