@@ -279,7 +279,7 @@ describe("formatReport", () => {
 		);
 	});
 
-	it("gives how long the requests over 60 seconds took, by what tells whose they are, where exactly 60 isn't over", () => {
+	it("gives how long the requests over 60 seconds took, by what tells them apart, where exactly 60 isn't over", () => {
 		const listen = { mcpMethod: "subscriptions/listen", mcpName: "", outcome: "canceled" };
 		const report = formatReport([
 			request({ ...listen, wallMs: 295_030 }),
@@ -298,7 +298,8 @@ describe("formatReport", () => {
 		);
 	});
 
-	// This table says whether they're `subscriptions/listen`, and whose, so each of these has to count.
+	// This table says whether they're `subscriptions/listen`, and from what kind of client, so each of these
+	// has to count. It can't tell Claude's own clients apart: they all send `Claude-User` (ADR 016).
 	it("gives them a row each when any one of those differs", () => {
 		const long = { mcpMethod: "subscriptions/listen", mcpName: "", wallMs: 61_000 };
 		const report = formatReport([

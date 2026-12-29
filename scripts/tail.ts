@@ -9,7 +9,7 @@
 // - An event in the tail also has the request's other headers and the client's IP address. This keeps
 //   only the fields in TailedRequest (scripts/lib/tail.ts), and only in memory: closing the window
 //   loses them.
-// - It sees only what happens while it runs. Ctrl+C ends it and prints the tables.
+// - It sees only the requests that end while it runs. Ctrl+C ends it and prints the tables.
 // - Node 24 runs this TypeScript as it is, by stripping the types (ADR 014).
 
 import { spawn } from "node:child_process";
