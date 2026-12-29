@@ -15,7 +15,12 @@ import { registerWriteNote } from "./tools/write-note";
  * request.
  */
 export function createServer(env: ToolEnv): McpServer {
-	const server = new McpServer({ name: "cerebro-mcp", version: "0.1.0" });
+	const server = new McpServer(
+		{ name: "cerebro-mcp", version: "0.1.0" },
+		// The tools change only in a deploy, so there's never a change to announce. By default the SDK
+		// promises to announce them, and clients keep a request open for minutes, waiting (ADR 017).
+		{ capabilities: { tools: { listChanged: false } } },
+	);
 	registerListNotes(server, env);
 	registerReadNote(server, env);
 	registerSearchNotes(server, env);
