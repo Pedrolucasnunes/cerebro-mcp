@@ -40,10 +40,12 @@ const SECRETS = [
 	{
 		name: "GITHUB_TOKEN",
 		steps: [
-			"Make a fine-grained GitHub token: GitHub > Settings > Developer settings > Fine-grained tokens.",
-			"Give it the notes repo only, the permission Contents: Read and write, and an expiry date.",
-			"Paste it at the prompt of:",
+			"Make a fine-grained GitHub token: GitHub > Settings > Developer settings > Personal access tokens >",
+			"Fine-grained tokens. Give it the notes repo only, the permission Contents: Read and write, and an",
+			"expiry date. Paste it at the prompt of:",
 			"  npx wrangler secret put GITHUB_TOKEN",
+			"When it expires, the tools and the indexing stop. Make another one, set it the same way, and run",
+			"scripts/reindex.mjs, to index what was pushed in between.",
 		],
 	},
 	{
@@ -109,7 +111,8 @@ function createWithTokenSteps(name) {
 		"A temporary API token worked:",
 		"  1. In the Cloudflare dashboard, create an API token for the account in wrangler.jsonc only, with one",
 		"     permission: Account > Vectorize > Edit. By Cloudflare's docs, that's at your profile icon >",
-		"     Settings > API credentials > API tokens > Create token.",
+		"     Settings > API credentials > API tokens > Create token > Start from scratch > Start with an",
+		"     Account policy.",
 		"  2. In a terminal in this repo's folder, put it in CLOUDFLARE_API_TOKEN at a prompt;",
 		"     wrangler then uses it instead of your login:",
 		"       cmd:        set /p CLOUDFLARE_API_TOKEN=Token: ",
@@ -185,7 +188,7 @@ const listed = wrangler("secret", "list", "--format", "json");
 if (listed.status !== 0) {
 	console.log("Couldn't list the Worker's secrets. If it isn't deployed yet, deploy it, then run this again:");
 	console.log("  npx wrangler deploy");
-	console.log("  Or, if GitHub Actions deploys it for you, merge the PR and wait for the deploy job to finish.");
+	console.log("  Or, if GitHub Actions deploys it for you, get it into main and wait for the deploy job to finish.");
 	console.log(`Wrangler said: ${whatWranglerSaid(listed)}`);
 	process.exit(1);
 }
@@ -209,7 +212,9 @@ if (missing.length > 0) {
 	console.log("Set the missing secrets, then run this again.");
 	process.exit(1);
 }
-console.log("Everything is set. To connect Claude, add a custom connector at claude.ai/customize/connectors:");
+console.log("Everything is set. Below, put your own subdomain in place of <your-subdomain>.");
+console.log("");
+console.log("To connect Claude, add a custom connector at claude.ai/customize/connectors:");
 console.log("  URL: the Worker's address, followed by /mcp. `npx wrangler deploy` prints the address, and so does");
 console.log(`  the Cloudflare dashboard: Workers & Pages > ${rawConfig.name} > Settings > Domains & Routes.`);
 console.log(`    ${workerUrl}/mcp`);
