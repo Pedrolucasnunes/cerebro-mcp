@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import { version } from "../package.json";
 import type { ToolEnv } from "./env";
 import { registerDeleteNote } from "./tools/delete-note";
 import { registerEditNote } from "./tools/edit-note";
@@ -16,7 +17,7 @@ import { registerWriteNote } from "./tools/write-note";
  */
 export function createServer(env: ToolEnv): McpServer {
 	const server = new McpServer(
-		{ name: "cerebro-mcp", version: "0.1.0" },
+		{ name: "cerebro-mcp", version },
 		// The tools change only in a deploy, so there's never a change to announce. By default the SDK
 		// promises to announce them, and clients keep a request open for minutes, waiting (ADR 017).
 		{ capabilities: { tools: { listChanged: false } } },
