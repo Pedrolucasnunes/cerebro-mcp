@@ -105,9 +105,11 @@ function whatWranglerSaid(run) {
 function createWithTokenSteps(name) {
 	return [
 		`If wrangler said "unexpected - Internal server error", your login may not be able to create indexes:`,
-		"in PR 3's test, it failed that way whatever the index's name, while listing and reading them worked.",
+		"in this project's test, it failed that way whatever the index's name, while listing and reading worked.",
 		"A temporary API token worked:",
-		"  1. In the Cloudflare dashboard, create an API token with only Account > Vectorize > Edit.",
+		"  1. In the Cloudflare dashboard, create an API token for the account in wrangler.jsonc only, with one",
+		"     permission: Account > Vectorize > Edit. By Cloudflare's docs, that's at your profile icon >",
+		"     Settings > API credentials > API tokens > Create token.",
 		"  2. In a terminal in this repo's folder, put it in CLOUDFLARE_API_TOKEN at a prompt;",
 		"     wrangler then uses it instead of your login:",
 		"       cmd:        set /p CLOUDFLARE_API_TOKEN=Token: ",
