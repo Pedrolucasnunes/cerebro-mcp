@@ -5,6 +5,8 @@
 		"lib": ["es2024", "esnext.typedarrays"],
 		"module": "es2022",
 		"moduleResolution": "bundler",
+		// For the version, which comes from package.json (src/server.ts).
+		"resolveJsonModule": true,
 		"strict": true,
 		"noEmit": true,
 		"isolatedModules": true,

@@ -47,6 +47,11 @@ jobs:
       - run: npm ci
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
+        env:
+          # Nothing reads this one. Wrangler prints the Worker's address, anyone on GitHub can read a
+          # public repo's logs, and GitHub shows *** in a log wherever the value of a secret would be.
+          # Set once by hand, without ".workers.dev": gh secret set WORKERS_SUBDOMAIN.
+          WORKERS_SUBDOMAIN: ${{ secrets.WORKERS_SUBDOMAIN }}
         with:
           # Set once by hand: gh secret set CLOUDFLARE_API_TOKEN. The account comes from wrangler.jsonc.
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
